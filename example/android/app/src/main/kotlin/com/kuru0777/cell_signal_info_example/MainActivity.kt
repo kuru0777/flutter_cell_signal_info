@@ -1,4 +1,4 @@
-package com.example.flutter_cell_signal_info_example
+package com.kuru0777.cell_signal_info_example
 
 import io.flutter.embedding.android.FlutterActivity
 

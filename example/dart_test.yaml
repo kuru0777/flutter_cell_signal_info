@@ -1,0 +1,3 @@
+tags:
+  pictures:
+    skip: Draws the README's pictures. Run it by hand, see test/pictures_test.dart.
