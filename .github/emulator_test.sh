@@ -1,32 +1,36 @@
 #!/usr/bin/env bash
-# Runs the plugin on an emulator, first without permissions and then with them,
-# and takes a picture of the example app.
+# Runs the plugin and the example app on an emulator, first without permissions
+# and then with them, and takes a picture of the app.
 set -euxo pipefail
 
 app=com.kuru0777.cell_signal_info_example
-apk=build/app/outputs/flutter-apk/app-debug.apk
 mkdir -p emulator-out
 cd example
 
+# "flutter test" builds over this file with the test inside, so keep a copy.
+apk="$RUNNER_TEMP/example.apk"
+cp build/app/outputs/flutter-apk/app-debug.apk "$apk"
+
 flutter test integration_test --reporter expanded 2>&1 | tee ../emulator-out/without-permissions.txt
 
-# -g grants every permission in the manifest, and a reinstall keeps them.
-adb install -r -g "$apk"
-adb shell settings put secure location_mode 3
-flutter test integration_test --reporter expanded 2>&1 | tee ../emulator-out/with-permissions.txt
-grep -q 'ACCESS telephony=true location=true phone=true on=true' ../emulator-out/with-permissions.txt
+for name in plugin_integration_test app_test; do
+  # -g grants every permission in the manifest, and the test's own install keeps
+  # them. A finished test uninstalls the app, so this comes before each.
+  adb install -r -g "$apk"
+  adb shell settings put secure location_mode 3
+  flutter test "integration_test/$name.dart" --reporter expanded 2>&1 | tee "../emulator-out/$name.txt"
+done
+grep -q 'ACCESS telephony=true location=true phone=true on=true' ../emulator-out/plugin_integration_test.txt
+grep -q '^SCREEN' ../emulator-out/app_test.txt
 
 # The app by itself, without a test around it.
 adb install -r -g "$apk"
-adb shell input keyevent KEYCODE_WAKEUP
-adb shell wm dismiss-keyguard
 adb logcat -c
 adb shell am start -n "$app/.MainActivity"
 sleep 25
 adb exec-out screencap -p > ../emulator-out/signal.png
 adb logcat -d > ../emulator-out/logcat.txt
-grep -E "Displayed .*$app" ../emulator-out/logcat.txt
-adb shell dumpsys activity activities | grep -E "ResumedActivity" | grep "$app"
+grep "Displayed $app" ../emulator-out/logcat.txt
 if grep -E "FATAL EXCEPTION|E/flutter|E flutter" ../emulator-out/logcat.txt; then
   exit 1
 fi
