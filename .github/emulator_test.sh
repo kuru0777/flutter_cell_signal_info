@@ -7,7 +7,9 @@ app=com.kuru0777.cell_signal_info_example
 mkdir -p emulator-out
 cd example
 
-# "flutter test" builds over this file with the test inside, so keep a copy.
+# Built here and not only in the step before, because the emulator action has its
+# own debug key. "flutter test" builds over the file, so the app gets a copy.
+flutter build apk --debug
 apk="$RUNNER_TEMP/example.apk"
 cp build/app/outputs/flutter-apk/app-debug.apk "$apk"
 
