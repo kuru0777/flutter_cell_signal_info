@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_cell_signal_info/flutter_cell_signal_info.dart';
 
 import '../radio_model.dart';
@@ -17,32 +18,38 @@ class CellsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = Strings.of(context);
     final cells = model.cellular!.cells;
-    return SafeArea(
-      bottom: false,
-      child: ListView(
-        padding: const EdgeInsets.only(top: 24, bottom: 32),
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: pageMargin),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    strings.cellCount(cells.length),
-                    style: AppText.heading.copyWith(fontSize: 48),
+    // The only page that opens on the plain ground instead of a bright field.
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+          .copyWith(statusBarColor: Colors.transparent),
+      child: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.only(top: 24, bottom: 32),
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: pageMargin),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      strings.cellCount(cells.length),
+                      style: AppText.heading.copyWith(fontSize: 48),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(strings.cellsBody),
-                if (model.source.isDemo) DemoTag(onLeave: onDemo),
-              ],
+                  const SizedBox(height: 8),
+                  Text(strings.cellsBody),
+                  if (model.source.isDemo) DemoTag(onLeave: onDemo),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 20),
-          for (final cell in cells) CellBand(cell: cell),
-        ],
+            const SizedBox(height: 20),
+            for (final cell in cells) CellBand(cell: cell),
+          ],
+        ),
       ),
     );
   }

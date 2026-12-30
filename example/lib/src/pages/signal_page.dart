@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../icons.dart';
 import '../radio_model.dart';
 import '../strings.dart';
+import '../theme.dart';
 import '../widgets/field.dart';
 import '../widgets/frequency_dial.dart';
 import '../widgets/history_columns.dart';
@@ -24,8 +25,8 @@ class SignalPage extends StatelessWidget {
     final info = model.cellular!;
     final cell = info.servingCell!;
     final range = cell.distance;
-    return ListView(
-      padding: EdgeInsets.zero,
+    return FieldScroll(
+      color: Inks.of(cell.level),
       children: [
         ReadingField(
           name: info.operatorName ?? info.operatorCode ?? '',

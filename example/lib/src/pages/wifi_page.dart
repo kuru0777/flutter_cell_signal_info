@@ -26,8 +26,8 @@ class WifiPage extends StatelessWidget {
       );
     }
     String? speed(int? mbps) => mbps == null ? null : '$mbps Mbit/s';
-    return ListView(
-      padding: EdgeInsets.zero,
+    return FieldScroll(
+      color: Inks.of(wifi.level),
       children: [
         ReadingField(
           name: wifi.ssid ?? strings.hiddenNetwork,

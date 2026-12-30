@@ -16,22 +16,59 @@ class ColorField extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final still = MediaQuery.disableAnimationsOf(context);
-    return AnimatedContainer(
-      duration: still ? Duration.zero : const Duration(milliseconds: 500),
-      curve: Curves.easeOut,
-      color: color,
-      width: double.infinity,
-      child: DefaultTextStyle.merge(
-        style: const TextStyle(color: Inks.ink),
-        child: IconTheme.merge(
-          data: const IconThemeData(color: Inks.ink),
-          child: SafeArea(bottom: false, child: child),
-        ),
+  Widget build(BuildContext context) => _Ink(
+    color: color,
+    child: DefaultTextStyle.merge(
+      style: const TextStyle(color: Inks.ink),
+      child: IconTheme.merge(
+        data: const IconThemeData(color: Inks.ink),
+        child: SafeArea(bottom: false, child: child),
       ),
-    );
-  }
+    ),
+  );
+}
+
+/// An area whose colour glides to the next one.
+class _Ink extends StatelessWidget {
+  const _Ink({required this.color, this.child});
+
+  final Color color;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 500),
+    curve: Curves.easeOut,
+    color: color,
+    width: double.infinity,
+    child: child,
+  );
+}
+
+/// A scrolling page that opens with a [ColorField]. The strip under the status
+/// bar keeps the field's [color], so its dark icons stay readable and the level
+/// stays in view.
+class FieldScroll extends StatelessWidget {
+  const FieldScroll({super.key, required this.color, required this.children});
+
+  final Color color;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      ListView(padding: EdgeInsets.zero, children: children),
+      Positioned(
+        top: 0,
+        left: 0,
+        right: 0,
+        height: MediaQuery.paddingOf(context).top,
+        child: _Ink(color: color),
+      ),
+    ],
+  );
 }
 
 /// Marks made-up readings, and leads back out of the demo.
