@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "com.kuru0777.cell_signal_info_example"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler asks for a newer one than Flutter's default.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
