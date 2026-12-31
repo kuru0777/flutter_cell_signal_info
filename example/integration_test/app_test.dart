@@ -1,3 +1,4 @@
+import 'package:camera/camera.dart' show CameraPreview;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_cell_signal_info/flutter_cell_signal_info.dart';
 import 'package:flutter_cell_signal_info_example/src/app.dart';
@@ -35,9 +36,34 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('In use'), findsOneWidget);
 
-    await tester.tap(find.text('Turn'));
+    await tester.tap(find.text('Hunt'));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Which way is better?'), findsOneWidget);
+    if (find.text('No compass').evaluate().isEmpty) {
+      expect(find.text('Which way is better?'), findsOneWidget);
+
+      // An emulator has a made-up camera, or none.
+      await tester.tap(find.text('Camera'));
+      final picture = find.byType(CameraPreview);
+      final none = find.text('No camera');
+      for (
+        var i = 0;
+        i < 150 && picture.evaluate().isEmpty && none.evaluate().isEmpty;
+        i++
+      ) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      // ignore: avoid_print
+      print('CAMERA ${picture.evaluate().isNotEmpty ? 'shown' : 'none'}');
+      expect(find.text('The camera is off'), findsNothing);
+      expect(
+        picture.evaluate().isNotEmpty || none.evaluate().isNotEmpty,
+        isTrue,
+      );
+    }
+
+    await tester.tap(find.text('Analysis'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Over time'), findsOneWidget);
 
     await tester.tap(find.text('Wi-Fi'));
     await tester.pump(const Duration(seconds: 1));

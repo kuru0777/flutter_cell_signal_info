@@ -4,10 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_cell_signal_info/flutter_cell_signal_info.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import 'hunt_model.dart';
 import 'icons.dart';
+import 'pages/analysis_page.dart';
 import 'pages/cells_page.dart';
+import 'pages/hunt_page.dart';
 import 'pages/signal_page.dart';
-import 'pages/turn_page.dart';
 import 'pages/wifi_page.dart';
 import 'radio_model.dart';
 import 'radio_source.dart';
@@ -16,9 +18,17 @@ import 'theme.dart';
 import 'widgets/field.dart';
 
 class Home extends StatefulWidget {
-  const Home({super.key, required this.source, this.initialTab = 0});
+  const Home({
+    super.key,
+    required this.source,
+    required this.camera,
+    required this.onExport,
+    this.initialTab = 0,
+  });
 
   final RadioSource source;
+  final Widget camera;
+  final ValueChanged<String> onExport;
   final int initialTab;
 
   @override
@@ -27,6 +37,7 @@ class Home extends StatefulWidget {
 
 class _HomeState extends State<Home> {
   late final RadioModel _model = RadioModel(widget.source)..start();
+  late final HuntModel _hunt = HuntModel(_model);
   late final AppLifecycleListener _lifecycle;
   late int _tab = widget.initialTab;
   bool _refused = false;
@@ -35,14 +46,21 @@ class _HomeState extends State<Home> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(
-      onHide: _model.stop,
-      onShow: _model.start,
+      onHide: () {
+        _model.stop();
+        _hunt.sleep();
+      },
+      onShow: () {
+        _model.start();
+        _hunt.wake();
+      },
     );
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
+    _hunt.dispose();
     _model.dispose();
     super.dispose();
   }
@@ -61,8 +79,15 @@ class _HomeState extends State<Home> {
     });
   }
 
-  void _toggleDemo() =>
-      _model.use(_model.source.isDemo ? widget.source : DemoSource());
+  void _toggleDemo() {
+    _model.use(_model.source.isDemo ? widget.source : DemoSource());
+    _hunt.reset();
+  }
+
+  void _huntCell(CellReading cell) {
+    _hunt.follow(cell);
+    setState(() => _tab = 2);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +96,7 @@ class _HomeState extends State<Home> {
       listenable: _model,
       builder: (context, _) => Scaffold(
         body: switch (_tab) {
-          3 => WifiPage(model: _model, onDemo: _toggleDemo),
+          4 => WifiPage(model: _model, onDemo: _toggleDemo),
           _ when _model.error != null => _Problem(
             error: _model.error!,
             refused: _refused,
@@ -84,10 +109,10 @@ class _HomeState extends State<Home> {
             title: strings.waiting,
             body: strings.waitingBody,
           ),
-          2 => TurnPage(
-            key: ValueKey(_model.source),
-            model: _model,
+          2 => HuntPage(
+            hunt: _hunt,
             onDemo: _toggleDemo,
+            camera: widget.camera,
           ),
           _ when _model.cellular!.servingCell == null => MessageField(
             color: Inks.none,
@@ -98,7 +123,12 @@ class _HomeState extends State<Home> {
               TextButton(onPressed: _toggleDemo, child: Text(strings.seeDemo)),
             ],
           ),
-          1 => CellsPage(model: _model, onDemo: _toggleDemo),
+          1 => CellsPage(model: _model, onDemo: _toggleDemo, onHunt: _huntCell),
+          3 => AnalysisPage(
+            model: _model,
+            onDemo: _toggleDemo,
+            onExport: widget.onExport,
+          ),
           _ => SignalPage(model: _model, onDemo: _toggleDemo),
         },
         bottomNavigationBar: NavigationBar(
@@ -108,7 +138,8 @@ class _HomeState extends State<Home> {
             for (final (index, icon) in const [
               AppIcons.signal,
               AppIcons.cells,
-              AppIcons.turn,
+              AppIcons.hunt,
+              AppIcons.analysis,
               AppIcons.wifi,
             ].indexed)
               NavigationDestination(

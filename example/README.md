@@ -4,7 +4,11 @@ A signal meter that shows what `flutter_cell_signal_info` can read.
 
 * **Signal:** the serving cell. The screen takes the colour of the signal level.
 * **Cells:** everything the modem hears. The taller a band, the stronger the cell.
-* **Turn:** one turn on the spot that finds the better direction to face.
+* **Hunt:** three ways to look for more signal, on the cell in use or on any other:
+  one turn on the spot that finds the better direction, the same turn over the
+  camera's picture, and a comparison of places.
+* **Analysis:** what holds the connection back and what to try, the signal over
+  time, the cells it used, and an export as CSV.
 * **Wi-Fi:** the connected network.
 
 ```sh

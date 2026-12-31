@@ -10,6 +10,13 @@ class SurveySector {
   /// The middle of the slice, in degrees from north.
   final double centerDegrees;
 
+  /// How far to turn from a heading to face this slice: 0 to 180 degrees to the
+  /// right, or down to -180 to the left.
+  double turnFrom(double headingDegrees) {
+    final turn = (centerDegrees - headingDegrees) % 360;
+    return turn > 180 ? turn - 360 : turn;
+  }
+
   int _count = 0;
   double _mean = 0;
   double _squares = 0;

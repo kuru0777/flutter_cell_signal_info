@@ -9,8 +9,9 @@ Android measures, and everything that was simulated is gone.
   `measureSignalAtBearing()` and the AR navigation. The tower direction came from
   the position of the cell in a list plus a random number. Android has no API for
   it.
-* `analyzeRFEnvironment()` and `getOptimizationReport()`. Their noise,
-  interference and signal pattern were random numbers.
+* `analyzeRFEnvironment()`, `getOptimizationReport()` and
+  `exportAnalysisData()`. Their noise, interference and signal pattern were random
+  numbers. `SignalFinding` and `SignalLog` do this job with measured values.
 * Distance from signal strength. It took the received power for the path loss, so
   the result had no relation to the real distance.
 * `calibrateARSensors()`, which returned constants.
@@ -38,9 +39,13 @@ Android measures, and everything that was simulated is gone.
 * `CellReading.distance`, from the modem's timing advance.
 * `TurnSurvey`, which finds the better direction to face from real measurements
   taken during one turn.
+* `SignalLog`, which keeps the measurements, sums them up and exports CSV and JSON.
+* `SignalFinding`, which names what holds the connection back.
+* `CellReading.airId`, to follow one cell from read to read.
 * `headings`, a compass that works flat and upright.
 * `checkAccess()`, and the error codes `LOCATION_OFF` and `UNSUPPORTED`.
-* A new example app.
+* A new example app with a signal meter, the cells in range, a hunt for the better
+  direction (also over the camera's picture) or place, an analysis and an export.
 
 **Requirements**
 

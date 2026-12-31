@@ -29,6 +29,14 @@ void main() {
     expect(survey.sectorAt(390).index, 1);
   });
 
+  test('knows the short way to a slice', () {
+    final survey = TurnSurvey(sectorCount: 8);
+    expect(survey.sectors[2].turnFrom(80), 10);
+    expect(survey.sectors[0].turnFrom(350), 10);
+    expect(survey.sectors[7].turnFrom(10), -55);
+    expect(survey.sectors[4].turnFrom(0), 180);
+  });
+
   test('has no result until every slice is measured', () {
     final survey = TurnSurvey();
     expect(survey.progress, 0);

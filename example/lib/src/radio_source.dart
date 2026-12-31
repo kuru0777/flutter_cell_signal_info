@@ -143,9 +143,9 @@ class DemoSource implements RadioSource {
   @override
   Stream<HeadingReading> headings() async* {
     const tick = Duration(milliseconds: 60);
-    // One turn in the time that twelve slices of three readings take.
+    // One turn in the time that eight slices of three readings take.
     final perTick =
-        360 / (12 * 3.4 * interval.inMilliseconds / tick.inMilliseconds);
+        360 / (8 * 3.6 * interval.inMilliseconds / tick.inMilliseconds);
     while (true) {
       yield HeadingReading(degrees: _heading, accuracyDegrees: 8);
       await Future<void>.delayed(tick);
