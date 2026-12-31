@@ -24,12 +24,22 @@ run() {
   fi
 }
 
+# -g grants every permission in the manifest. An install now and then never
+# returns on an emulator, and works the second time.
+install() {
+  timeout 90 adb install -r -g "$apk" || {
+    adb kill-server
+    timeout 60 adb wait-for-device
+    timeout 90 adb install -r -g "$apk"
+  }
+}
+
 run without-permissions integration_test
 
 for name in plugin_integration_test app_test; do
-  # -g grants every permission in the manifest, and the test's own install keeps
-  # them. A finished test uninstalls the app, so this comes before each.
-  adb install -r -g "$apk"
+  # The test's own install keeps the permissions, but a finished test uninstalls
+  # the app, so this comes before each.
+  install
   adb shell settings put secure location_mode 3
   run "$name" "integration_test/$name.dart"
 done
@@ -37,7 +47,7 @@ grep -q 'ACCESS telephony=true location=true phone=true on=true' ../emulator-out
 grep -q '^SCREEN' ../emulator-out/app_test.txt
 
 # The app by itself, without a test around it.
-adb install -r -g "$apk"
+install
 adb logcat -c
 adb shell am start -n "$app/.MainActivity"
 sleep 25
