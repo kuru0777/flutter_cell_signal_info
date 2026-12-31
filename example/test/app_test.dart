@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_cell_signal_info/flutter_cell_signal_info.dart';
 import 'package:flutter_cell_signal_info_example/src/radio_source.dart';
 import 'package:flutter_cell_signal_info_example/src/widgets/scope.dart';
+import 'package:flutter_cell_signal_info_example/src/widgets/tower_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show TextField, ThemeMode;
 
@@ -152,6 +153,58 @@ void main() {
       tester,
       () => find.textContaining('5 of 24').evaluate().isNotEmpty,
     );
+    await closeApp(tester);
+  });
+
+  testWidgets('a walk closes in on the tower, and the camera shows it', (
+    tester,
+  ) async {
+    await openApp(tester, DemoSource(), tab: 2);
+    await tapInView(tester, find.text('Tower'));
+    expect(find.text('Where is the tower?'), findsOneWidget);
+    await tapInView(tester, find.text('Start searching'));
+    expect(find.text('Start moving'), findsOneWidget);
+    await runUntil(
+      tester,
+      () => find.textContaining('An even chance').evaluate().isNotEmpty,
+    );
+    // The walk takes some 100 seconds.
+    for (var i = 0; i < 1500; i++) {
+      await tester.pump(const Duration(milliseconds: 70));
+    }
+    final map = tester.widget<TowerMap>(find.byType(TowerMap));
+    // The demo's tower stands 420 m east and 510 m north of zero degrees.
+    final off = map.estimate!.distanceFrom(510 / 111320, 420 / 111320);
+    expect(off, lessThan(map.estimate!.radiusMeters));
+    expect(off, lessThan(150));
+
+    await tapInView(tester, find.text('Camera'));
+    expect(
+      find.textContaining('Tower ~'),
+      map.estimate!.halfRadiusMeters <
+              map.estimate!.distanceFrom(
+                map.position!.latitude,
+                map.position!.longitude,
+              )
+          ? findsOneWidget
+          : findsNothing,
+    );
+    await tapInView(tester, find.text('Tower'));
+    await tapInView(tester, find.text('Stop'));
+    expect(find.text('Go on searching'), findsOneWidget);
+    await closeApp(tester);
+  });
+
+  testWidgets('says why there is no position', (tester) async {
+    await openApp(
+      tester,
+      FixedSource(info: const CellularInfo(cells: [_bareCell])),
+      tab: 2,
+    );
+    await tapInView(tester, find.text('Tower'));
+    await tapInView(tester, find.text('Start searching'));
+    expect(find.text('No position'), findsOneWidget);
+    expect(find.text('Start searching'), findsOneWidget);
     await closeApp(tester);
   });
 
@@ -305,7 +358,7 @@ void main() {
     }
   }
 
-  for (final mode in const ['Kamera', 'Yer']) {
+  for (final mode in const ['Kamera', 'Yer', 'Kule']) {
     testWidgets('$mode fits a small screen and big text', (tester) async {
       await openApp(
         tester,
@@ -319,6 +372,12 @@ void main() {
       if (mode == 'Yer') {
         await tapInView(tester, find.text('Burayı ölç'));
         await tester.pump(const Duration(seconds: 5));
+      }
+      if (mode == 'Kule') {
+        await tapInView(tester, find.text('Aramaya başla'));
+        for (var i = 0; i < 600; i++) {
+          await tester.pump(const Duration(milliseconds: 70));
+        }
       }
       expect(tester.takeException(), isNull);
       await closeApp(tester);

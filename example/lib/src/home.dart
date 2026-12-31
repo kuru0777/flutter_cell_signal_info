@@ -15,6 +15,7 @@ import 'radio_model.dart';
 import 'radio_source.dart';
 import 'strings.dart';
 import 'theme.dart';
+import 'tower_model.dart';
 import 'widgets/field.dart';
 
 class Home extends StatefulWidget {
@@ -38,6 +39,7 @@ class Home extends StatefulWidget {
 class _HomeState extends State<Home> {
   late final RadioModel _model = RadioModel(widget.source)..start();
   late final HuntModel _hunt = HuntModel(_model);
+  late final TowerModel _tower = TowerModel(_model, _hunt);
   late final AppLifecycleListener _lifecycle;
   late int _tab = widget.initialTab;
   bool _refused = false;
@@ -49,10 +51,12 @@ class _HomeState extends State<Home> {
       onHide: () {
         _model.stop();
         _hunt.sleep();
+        _tower.sleep();
       },
       onShow: () {
         _model.start();
         _hunt.wake();
+        _tower.wake();
       },
     );
   }
@@ -60,6 +64,7 @@ class _HomeState extends State<Home> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _tower.dispose();
     _hunt.dispose();
     _model.dispose();
     super.dispose();
@@ -80,6 +85,7 @@ class _HomeState extends State<Home> {
   }
 
   void _toggleDemo() {
+    _tower.reset();
     _model.use(_model.source.isDemo ? widget.source : DemoSource());
     _hunt.reset();
   }
@@ -111,6 +117,7 @@ class _HomeState extends State<Home> {
           ),
           2 => HuntPage(
             hunt: _hunt,
+            tower: _tower,
             onDemo: _toggleDemo,
             camera: widget.camera,
           ),

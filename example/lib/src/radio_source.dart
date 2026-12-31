@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter_cell_signal_info/flutter_cell_signal_info.dart';
+import 'package:geolocator/geolocator.dart'
+    show AndroidSettings, Geolocator, LocationAccuracy, LocationPermission;
 
 /// Where the screens get their readings: the phone, or a made-up demo.
 abstract interface class RadioSource {
@@ -8,6 +10,24 @@ abstract interface class RadioSource {
   Stream<CellularInfo> cellular();
   Stream<WifiInfo?> wifi();
   Stream<HeadingReading> headings();
+
+  /// Where the phone is. Only the search for a tower listens to it. An error is
+  /// a [PositionRefused], or that location is switched off.
+  Stream<PhonePosition> positions();
+}
+
+/// A position of the phone, in degrees.
+class PhonePosition {
+  const PhonePosition(this.latitude, this.longitude, {this.accuracyMeters});
+
+  final double latitude;
+  final double longitude;
+  final double? accuracyMeters;
+}
+
+/// The person did not allow the exact position.
+class PositionRefused implements Exception {
+  const PositionRefused();
 }
 
 /// The phone's own radios, through the plugin.
@@ -25,6 +45,25 @@ class LiveSource implements RadioSource {
 
   @override
   Stream<HeadingReading> headings() => FlutterCellSignalInfo.headings;
+
+  @override
+  Stream<PhonePosition> positions() async* {
+    final allowed = await Geolocator.requestPermission();
+    if (allowed != LocationPermission.always &&
+        allowed != LocationPermission.whileInUse) {
+      throw const PositionRefused();
+    }
+    yield* Geolocator.getPositionStream(
+      locationSettings: AndroidSettings(
+        accuracy: LocationAccuracy.best,
+        intervalDuration: const Duration(seconds: 1),
+        // The phone's own GPS, without Google's service in between.
+        forceLocationManager: true,
+      ),
+    ).map(
+      (p) => PhonePosition(p.latitude, p.longitude, accuracyMeters: p.accuracy),
+    );
+  }
 }
 
 /// A made-up walk through a made-up network, for a device without a SIM and for
@@ -60,7 +99,9 @@ class DemoSource implements RadioSource {
     // and up to 7 dB from the way the phone faces.
     final walk = 15 * math.sin(step / 19) + 3 * math.sin(step * 1.7);
     final facing = 7 * math.cos((_heading - 120) * math.pi / 180);
-    final rsrp = (-89 + walk + facing).round();
+    final way = _way;
+    final rsrp = (way == null ? -89 + walk + facing : _strengthAt(way, step))
+        .round();
     CellReading neighbor(int pci, int channel, int dbm) => CellReading(
       technology: CellTechnology.lte,
       connection: CellConnection.neighbor,
@@ -91,7 +132,7 @@ class DemoSource implements RadioSource {
           physicalCellId: 214,
           channel: 1300,
           bandwidthKhz: 20000,
-          timingAdvance: 9,
+          timingAdvance: way == null ? 9 : null,
           measuredAt: DateTime.fromMillisecondsSinceEpoch(step * 1000),
         ),
         CellReading(
@@ -110,6 +151,62 @@ class DemoSource implements RadioSource {
         neighbor(42, 300, -117),
       ],
     );
+  }
+
+  /// How far the walk around the blocks has come, in metres, or `null` before
+  /// the search for the tower began.
+  double? _way;
+
+  /// The made-up tower, in metres east and north of where the walk starts.
+  static const _tower = (420.0, 510.0);
+
+  /// The corners of the way, in the open sea off West Africa, where degrees are zero.
+  static const _corners = [
+    (0.0, 0.0),
+    (0.0, 260.0),
+    (330.0, 260.0),
+    (330.0, 40.0),
+    (640.0, 40.0),
+    (640.0, 700.0),
+    (250.0, 700.0),
+    (-520.0, 700.0),
+  ];
+
+  static (double, double) _placeOn(double way) {
+    var left = way;
+    for (var i = 1; i < _corners.length; i++) {
+      final (x0, y0) = _corners[i - 1];
+      final (x1, y1) = _corners[i];
+      final length = (x1 - x0).abs() + (y1 - y0).abs();
+      if (left <= length) {
+        final share = left / length;
+        return (x0 + (x1 - x0) * share, y0 + (y1 - y0) * share);
+      }
+      left -= length;
+    }
+    return _corners.last;
+  }
+
+  static double _strengthAt(double way, int step) {
+    final (x, y) = _placeOn(way);
+    final distance = math.sqrt(
+      math.pow(x - _tower.$1, 2) + math.pow(y - _tower.$2, 2) + 625,
+    );
+    // Blocks of houses that come and go along the way.
+    final houses = 4 * math.sin(way / 37) + 1.5 * math.sin(step * 1.7);
+    return -98 - 34 * math.log(distance / 1000) / math.ln10 + houses;
+  }
+
+  @override
+  Stream<PhonePosition> positions() async* {
+    var way = _way ?? 0.0;
+    while (true) {
+      _way = way;
+      final (east, north) = _placeOn(way);
+      yield PhonePosition(north / 111320, east / 111320, accuracyMeters: 6);
+      await Future<void>.delayed(interval);
+      way += 20;
+    }
   }
 
   static SignalLevel _level(int dbm) => switch (dbm) {
