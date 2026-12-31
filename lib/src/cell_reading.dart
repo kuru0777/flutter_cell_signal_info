@@ -271,6 +271,13 @@ class CellReading {
     return '$mcc-$mnc-$areaCode-$cellId';
   }
 
+  /// Tells this cell from the others in earshot, also where the phone reports no
+  /// [cellId]: the technology, the channel and the physical identity.
+  ///
+  /// Use it to follow one cell from read to read. It is not unique beyond the
+  /// neighbourhood.
+  Object get airId => (technology, channel, physicalCellId);
+
   @override
   String toString() =>
       'CellReading(${technology.label} ${bandLabel ?? 'band ?'}, '

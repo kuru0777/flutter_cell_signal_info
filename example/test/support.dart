@@ -38,6 +38,16 @@ class FixedSource implements RadioSource {
       : Stream.value(const HeadingReading(degrees: 0));
 }
 
+/// A source whose reads a test sends one by one.
+class StreamSource extends FixedSource {
+  StreamSource(this.reads);
+
+  final Stream<CellularInfo> reads;
+
+  @override
+  Stream<CellularInfo> cellular() => reads;
+}
+
 /// Tests draw text as boxes unless the fonts are loaded by hand.
 Future<void> loadAppFonts() async {
   const fonts = {
@@ -68,6 +78,8 @@ Future<void> openApp(
   ThemeMode themeMode = ThemeMode.light,
   Size size = const Size(400, 860),
   double textScale = 1,
+  Widget camera = const ColoredBox(color: Color(0xFF55606B)),
+  ValueChanged<String>? onExport,
 }) async {
   tester.view.devicePixelRatio = 2.5;
   tester.view.physicalSize = size * 2.5;
@@ -82,6 +94,8 @@ Future<void> openApp(
       locale: locale,
       themeMode: themeMode,
       initialTab: tab,
+      camera: camera,
+      onExport: onExport ?? (_) {},
     ),
   );
   await tester.pump();

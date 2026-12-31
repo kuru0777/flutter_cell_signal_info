@@ -28,8 +28,16 @@ class RadioModel extends ChangeNotifier {
   bool wifiRead = false;
 
   /// Serving cell strengths in dBm, oldest first.
-  final List<int> history = [];
-  DateTime? _lastMeasuredAt;
+  List<int> get history {
+    final samples = log.samples;
+    final from = samples.length - historyLength;
+    return [
+      for (final sample in samples.skip(from < 0 ? 0 : from)) sample.cell.dbm!,
+    ];
+  }
+
+  /// Every serving cell measurement since the app was opened.
+  final SignalLog log = SignalLog();
 
   bool get isRunning => _cellularSub != null;
 
@@ -38,16 +46,7 @@ class RadioModel extends ChangeNotifier {
     _cellularSub = _source.cellular().listen((info) {
       cellular = info;
       error = null;
-      final serving = info.servingCell;
-      final dbm = serving?.dbm;
-      // Android repeats old measurements; a repeat is not a new column.
-      if (dbm != null &&
-          (serving!.measuredAt == null ||
-              serving.measuredAt != _lastMeasuredAt)) {
-        _lastMeasuredAt = serving.measuredAt;
-        history.add(dbm);
-        if (history.length > historyLength) history.removeAt(0);
-      }
+      log.add(info);
       notifyListeners();
     }, onError: _onCellularError);
     _wifiSub = _source.wifi().listen(
@@ -87,9 +86,13 @@ class RadioModel extends ChangeNotifier {
     error = null;
     wifi = null;
     wifiRead = false;
-    history.clear();
-    _lastMeasuredAt = null;
+    log.clear();
     start();
+    notifyListeners();
+  }
+
+  void clearLog() {
+    log.clear();
     notifyListeners();
   }
 

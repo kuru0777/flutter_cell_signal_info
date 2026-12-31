@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 
 import 'home.dart';
 import 'radio_source.dart';
+import 'share_csv.dart';
 import 'theme.dart';
+import 'widgets/camera_view.dart';
 
 class CellSignalApp extends StatelessWidget {
   const CellSignalApp({
@@ -12,12 +14,20 @@ class CellSignalApp extends StatelessWidget {
     this.locale,
     this.themeMode = ThemeMode.system,
     this.initialTab = 0,
+    this.camera = const CameraView(),
+    this.onExport = shareCsv,
   });
 
   final RadioSource source;
   final Locale? locale;
   final ThemeMode themeMode;
   final int initialTab;
+
+  /// The picture behind the camera hunt.
+  final Widget camera;
+
+  /// Gets the log as CSV when the person asks for it.
+  final ValueChanged<String> onExport;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -34,7 +44,12 @@ class CellSignalApp extends StatelessWidget {
       value: SystemUiOverlayStyle.dark.copyWith(
         statusBarColor: Colors.transparent,
       ),
-      child: Home(source: source, initialTab: initialTab),
+      child: Home(
+        source: source,
+        initialTab: initialTab,
+        camera: camera,
+        onExport: onExport,
+      ),
     ),
   );
 }

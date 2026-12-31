@@ -15,5 +15,7 @@ export 'src/cellular_info.dart';
 export 'src/flutter_cell_signal_info.dart';
 export 'src/heading_reading.dart';
 export 'src/radio_access.dart';
+export 'src/signal_finding.dart';
+export 'src/signal_log.dart';
 export 'src/turn_survey.dart';
 export 'src/wifi_info.dart';
