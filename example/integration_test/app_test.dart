@@ -27,7 +27,8 @@ void main() {
       expect(find.text('Allow'), findsOneWidget);
       return;
     }
-    expect(find.text('dBm'), findsOneWidget);
+    // Once in the big reading, and on LTE and NR once more for RSRP.
+    expect(find.text('dBm'), findsWidgets);
     expect(find.text('Demo data'), findsNothing);
 
     await tester.tap(find.text('Cells'));
