@@ -12,6 +12,7 @@ class FlutterCellSignalInfoPlugin : FlutterPlugin, MethodChannel.MethodCallHandl
     private lateinit var access: Access
     private lateinit var cells: CellReader
     private lateinit var wifi: WifiReader
+    private lateinit var heading: HeadingReader
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         val context = binding.applicationContext
@@ -22,12 +23,15 @@ class FlutterCellSignalInfoPlugin : FlutterPlugin, MethodChannel.MethodCallHandl
         channel = MethodChannel(binding.binaryMessenger, "flutter_cell_signal_info")
         channel.setMethodCallHandler(this)
         headingChannel = EventChannel(binding.binaryMessenger, "flutter_cell_signal_info/heading")
-        headingChannel.setStreamHandler(HeadingReader(context))
+        heading = HeadingReader(context)
+        headingChannel.setStreamHandler(heading)
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel.setMethodCallHandler(null)
         headingChannel.setStreamHandler(null)
+        // Nobody cancels the stream when the engine goes away, and the sensor would run on.
+        heading.onCancel(null)
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {

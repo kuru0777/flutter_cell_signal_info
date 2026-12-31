@@ -57,6 +57,8 @@ enum SignalFinding {
           (other) =>
               other.technology == cell.technology &&
               other.channel == cell.channel &&
+              // A second SIM can hear this very cell as a neighbour.
+              other.airId != cell.airId &&
               other.dbm != null &&
               other.dbm! >= cell.dbm! - 3,
         );
