@@ -110,6 +110,20 @@ void main() {
       expect(info.neighbors, hasLength(3));
     });
 
+    test('takes the serving cell of the network, not of the other SIM', () {
+      final other = {...lte}
+        ..addAll({'mnc': '02', 'dbm': -70, 'physicalCellId': 7});
+      CellularInfo read(String? code) => CellularInfo.fromMap({
+        'operatorCode': code,
+        'cells': [other, lte],
+      });
+      expect(read('00101').servingCell!.mnc, '01');
+      expect(read('00102').servingCell!.mnc, '02');
+      // Abroad or on a shared network the codes can differ. Then strength decides.
+      expect(read('00199').servingCell!.dbm, -70);
+      expect(read(null).servingCell!.dbm, -70);
+    });
+
     test('is empty without service', () {
       final info = CellularInfo.fromMap({'cells': <Object?>[]});
       expect(info.servingCell, isNull);
