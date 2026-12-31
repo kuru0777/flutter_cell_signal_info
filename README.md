@@ -1,4 +1,4 @@
-![Three screens of the example app: an excellent signal on green, one turn on the spot that found a better direction, and every cell in range as bands of colour](doc/images/banner.png)
+![Three screens of the example app: an excellent signal on green, the measured directions over the camera's picture with a marker on the best one, and a comparison of places](doc/images/banner.png)
 
 # flutter_cell_signal_info
 
@@ -131,11 +131,43 @@ are searched by. Their positions are estimates from many phones, they have their
 own terms, and the request tells them roughly where the phone is. That choice
 belongs in your app, so the plugin doesn't make it.
 
+## What is wrong with the signal?
+
+`SignalLog` remembers the measurements, and `SignalFinding` looks for what holds
+the connection back.
+
+```dart
+final log = SignalLog();
+FlutterCellSignalInfo.watchCellularInfo().listen((info) {
+  log.add(info);
+  print(SignalFinding.of(info, log)); // [weakPower, highBand]
+});
+
+print(log.summary()?.mean);        // -97.4
+print(log.summary()?.cellChanges); // 2
+print(log.toCsv());                // or toJson()
+```
+
+| Finding | The rule |
+|---|---|
+| `weakPower` | RSRP below -105 dBm; on 2G and 3G, one bar or none |
+| `interference` | Enough power, but SINR below 5 dB, or RSRQ below -15 dB without one |
+| `cellEdge` | A second cell on the same channel, at most 3 dB weaker |
+| `highBand` | Weak, and above 2 GHz |
+| `oldNetwork` | On 2G or 3G |
+| `hopping` | Three changes of cell in five minutes |
+| `unsteady` | A standard deviation above 5 dB in the last minute |
+| `roaming` | Android says so |
+
+They are rules of thumb over measured values, not a prediction of speed.
+
 ## Example app
 
 [`example/`](https://github.com/kuru0777/flutter_cell_signal_info/tree/main/example)
 is a complete signal meter in English and Turkish. The colour of the screen follows
-the signal, so you can walk around and see it change from the corner of your eye.
+the signal, so you can walk around and see it change from the corner of your eye. It hunts for
+the better direction, also through the camera, compares places, explains what is
+wrong and exports the log.
 Without a SIM it runs on demo data, and says so. The pictures here are drawn from
 that demo.
 

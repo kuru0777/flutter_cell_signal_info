@@ -68,8 +68,13 @@ void main() {
     await closeApp(tester);
   });
 
-  testWidgets('turn', (tester) async {
-    await openApp(tester, DemoSource(start: 40), tab: 2);
+  testWidgets('hunt', (tester) async {
+    await openApp(
+      tester,
+      DemoSource(start: 40),
+      tab: 2,
+      camera: const CustomPaint(painter: _Street()),
+    );
     await tester.tap(find.text('Start turning'));
     await run(tester, 14);
     await save(tester, 'turning');
@@ -78,11 +83,50 @@ void main() {
     }
     await run(tester, 1);
     await save(tester, 'turn');
+    await tester.tap(find.text('Camera'));
+    await tester.pump();
+    await save(tester, 'camera-away');
+    final ahead = RegExp(r'^(1[3-8])\u00b0 to the right$');
+    for (
+      var i = 0;
+      i < 900 && find.textContaining(ahead).evaluate().isEmpty;
+      i++
+    ) {
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    await save(tester, 'camera');
+    await closeApp(tester);
+  });
+
+  testWidgets('places', (tester) async {
+    await openApp(tester, DemoSource(start: 10), tab: 2);
+    await tester.tap(find.text('Place'));
+    await tester.pump();
+    for (final name in ['Balcony', 'Kitchen', 'Bedroom']) {
+      await tester.tap(find.text('Measure here'));
+      await run(tester, 5);
+      await tester.tap(find.textContaining('Place ').last);
+      await run(tester, 1);
+      await tester.enterText(find.byType(EditableText), name);
+      await tester.tap(find.text('Save'));
+      await run(tester, 9);
+    }
+    await save(tester, 'places');
+    await closeApp(tester);
+  });
+
+  testWidgets('analysis', (tester) async {
+    await openApp(tester, DemoSource(start: 44), tab: 3);
+    await run(tester, 50);
+    await save(tester, 'analysis');
+    await tester.drag(find.byType(ListView), const Offset(0, -620));
+    await run(tester, 1);
+    await save(tester, 'analysis-log');
     await closeApp(tester);
   });
 
   testWidgets('wifi', (tester) async {
-    await openApp(tester, DemoSource(), tab: 3);
+    await openApp(tester, DemoSource(), tab: 4);
     await run(tester, 1);
     await save(tester, 'wifi');
     await closeApp(tester);
@@ -101,4 +145,38 @@ void main() {
     await save(tester, 'permission');
     await closeApp(tester);
   });
+}
+
+/// Stands in for the camera's picture: roofs against an evening sky.
+class _Street extends CustomPainter {
+  const _Street();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.clipRect(Offset.zero & size);
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = const Color(0xFF8FA9BC),
+    );
+    for (final (left, top, width, shade) in const [
+      (0.0, 0.42, 0.22, 0xFF5E7487),
+      (0.2, 0.3, 0.2, 0xFF506678),
+      (0.38, 0.48, 0.3, 0xFF62798C),
+      (0.62, 0.24, 0.18, 0xFF4B6072),
+      (0.78, 0.4, 0.24, 0xFF586E80),
+    ]) {
+      canvas.drawRect(
+        Rect.fromLTWH(
+          left * size.width,
+          top * size.height,
+          width * size.width,
+          size.height,
+        ),
+        Paint()..color = Color(shade),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Street old) => false;
 }

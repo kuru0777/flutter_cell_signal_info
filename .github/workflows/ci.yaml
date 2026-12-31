@@ -47,6 +47,13 @@ jobs:
       - name: Build the example
         working-directory: example
         run: flutter build apk --release
+      # The app promises to send nothing and to record nothing.
+      - name: Check the permissions
+        run: |
+          aapt=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
+          "$aapt" dump permissions example/build/app/outputs/flutter-apk/app-release.apk | tee permissions.txt
+          grep -q 'permission.CAMERA' permissions.txt
+          if grep -E 'INTERNET|RECORD_AUDIO|EXTERNAL_STORAGE' permissions.txt; then exit 1; fi
       - name: Kotlin tests
         working-directory: example/android
         run: ./gradlew :flutter_cell_signal_info:testDebugUnitTest

@@ -18,6 +18,10 @@ screenshots:
     path: doc/images/cells.png
   - description: One turn on the spot that found a better direction to face.
     path: doc/images/turn.png
+  - description: The same turn over the camera's picture.
+    path: doc/images/camera.png
+  - description: What the measurements say, and the signal over time.
+    path: doc/images/analysis.png
 
 environment:
   sdk: ^3.12.0
