@@ -16,13 +16,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          gh run download 52929239031 --repo "$REPO" --name example-apk --dir apk
-          mv apk/app-release.apk cell-signal-info-0.2.0-beta.2.apk
-          sha256sum cell-signal-info-0.2.0-beta.2.apk
+          gh run download 52939685312 --repo "$REPO" --name example-apk --dir apk
+          mv apk/app-release.apk cell-signal-info-0.2.0-beta.3.apk
+          sha256sum cell-signal-info-0.2.0-beta.3.apk
           aapt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2"
-          "$aapt" dump badging cell-signal-info-0.2.0-beta.2.apk | grep -E "^package|^application-label:|uses-permission|dkVersion" | tee badging.txt
+          "$aapt" dump badging cell-signal-info-0.2.0-beta.3.apk | grep -E "^package|^application-label:|uses-permission|dkVersion" | tee badging.txt
           if grep -qE 'permission.(INTERNET|RECORD_AUDIO)' badging.txt; then exit 1; fi
-          gh release create v0.2.0-beta.2 cell-signal-info-0.2.0-beta.2.apk \
-            --repo "$REPO" --target 91dfd7a8e762d4a8d41c8b137b15c045399cb627 \
-            --prerelease --title "Cell Signal Info 0.2.0, second test APK" \
+          gh release create v0.2.0-beta.3 cell-signal-info-0.2.0-beta.3.apk \
+            --repo "$REPO" --target a01c88251cae2c00c534daf2a9fbbbc65624200a \
+            --prerelease --title "Cell Signal Info 0.2.0, third test APK" \
             --notes-file .github/release-notes.md
