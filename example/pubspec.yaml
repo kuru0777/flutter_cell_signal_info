@@ -1,7 +1,7 @@
 name: flutter_cell_signal_info_example
 description: Shows what flutter_cell_signal_info can read on the phone in your hand.
 publish_to: 'none'
-version: 0.2.0-beta.4+4
+version: 0.2.0-beta.5+5
 
 environment:
   sdk: ^3.13.0

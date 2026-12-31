@@ -55,6 +55,57 @@ class TowerModel extends ChangeNotifier {
         return radio.source.isDemo ? null : records.lookUp(cell);
       });
 
+  /// Whether there are records and the tower in question is not in them.
+  bool get isUnrecorded {
+    final cell = _cell;
+    return cell?.cellId != null &&
+        records.records != null &&
+        !radio.source.isDemo &&
+        _recordOf(cell!) == null;
+  }
+
+  /// How many recorded cells belong to the network of the cell in question.
+  int get networkCells {
+    final cell = _cell;
+    return cell == null ? 0 : records.records?.countOfNetwork(cell) ?? 0;
+  }
+
+  List<TowerEstimate> _nearby = const [];
+  Object? _nearbySite;
+  PhonePosition? _nearbyFrom;
+
+  /// Recorded towers of the same network around the phone. The tower in question
+  /// may be none of them, but the network has to stand somewhere near.
+  List<TowerEstimate> get nearby {
+    final cell = _cell;
+    final position = this.position;
+    final records = this.records.records;
+    if (cell == null ||
+        position == null ||
+        records == null ||
+        radio.source.isDemo) {
+      return const [];
+    }
+    final from = _nearbyFrom;
+    if (from == null ||
+        _nearbySite != _site ||
+        TowerEstimate.recorded(
+              latitude: from.latitude,
+              longitude: from.longitude,
+              radiusMeters: 1,
+            ).distanceFrom(position.latitude, position.longitude) >
+            200) {
+      _nearbySite = _site;
+      _nearbyFrom = position;
+      _nearby = records.near(
+        cell,
+        latitude: position.latitude,
+        longitude: position.longitude,
+      );
+    }
+    return _nearby;
+  }
+
   /// The search for the tower in question: the hunted one, or the one in use.
   TowerSearch? get search => _searches[_site];
 
@@ -122,6 +173,7 @@ class TowerModel extends ChangeNotifier {
     stop();
     problem = null;
     position = null;
+    _nearbyFrom = null;
     _searches.clear();
     _estimates.clear();
     _recorded.clear();
@@ -129,6 +181,7 @@ class TowerModel extends ChangeNotifier {
 
   void _onRecords() {
     _recorded.clear();
+    _nearbyFrom = null;
     notifyListeners();
   }
 

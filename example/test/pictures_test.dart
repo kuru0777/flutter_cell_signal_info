@@ -170,6 +170,64 @@ void main() {
     await closeApp(tester);
   });
 
+  testWidgets('tower not on record', (tester) async {
+    final folder = Directory.systemTemp.createTempSync('records');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    // Made-up towers of the test network, in the open sea.
+    const places = [
+      (0.0052, -0.0041),
+      (-0.0060, 0.0035),
+      (0.0021, 0.0078),
+      (-0.0034, -0.0090),
+      (0.0110, 0.0062),
+    ];
+    final source = File('${folder.path}/001.csv')
+      ..writeAsStringSync(
+        [
+          for (final (index, (north, east)) in places.indexed)
+            'LTE,1,1,4021,${(index + 1) * 256},0,$east,$north,900,12,1,'
+                '1700000000,1798000000,0\n',
+        ].join(),
+      );
+    final records = RecordsModel(
+      folder: () async => folder,
+      pick: () async => source.path,
+    );
+    await tester.runAsync(records.choose);
+    await openApp(
+      tester,
+      FixedSource(
+        info: const CellularInfo(
+          cells: [
+            CellReading(
+              technology: CellTechnology.lte,
+              connection: CellConnection.primary,
+              level: SignalLevel.good,
+              dbm: -86,
+              mcc: '001',
+              mnc: '01',
+              areaCode: 4021,
+              cellId: 19712,
+              physicalCellId: 239,
+              channel: 1300,
+            ),
+          ],
+        ),
+        position: const PhonePosition(0, 0, accuracyMeters: 8),
+      ),
+      tab: 2,
+      locale: const Locale('tr'),
+      records: records,
+    );
+    await tester.tap(find.text('Kule'));
+    await run(tester, 1);
+    await save(tester, 'tower-missing');
+    await tester.tap(find.text('Aramaya başla'));
+    await run(tester, 2);
+    await save(tester, 'tower-nearby');
+    await closeApp(tester);
+  });
+
   testWidgets('places', (tester) async {
     await openApp(tester, DemoSource(start: 10), tab: 2);
     await tester.tap(find.text('Place'));

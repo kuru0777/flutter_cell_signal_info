@@ -12,12 +12,19 @@ import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 /// A source that says exactly what a test tells it to.
 class FixedSource implements RadioSource {
-  FixedSource({this.info, this.error, this.wifiInfo, this.noCompass = false});
+  FixedSource({
+    this.info,
+    this.error,
+    this.wifiInfo,
+    this.noCompass = false,
+    this.position,
+  });
 
   final CellularInfo? info;
   final CellSignalException? error;
   final WifiInfo? wifiInfo;
   final bool noCompass;
+  final PhonePosition? position;
 
   @override
   bool get isDemo => false;
@@ -33,7 +40,9 @@ class FixedSource implements RadioSource {
   Stream<WifiInfo?> wifi() => Stream.value(wifiInfo);
 
   @override
-  Stream<PhonePosition> positions() => Stream.error(const PositionRefused());
+  Stream<PhonePosition> positions() => position == null
+      ? Stream.error(const PositionRefused())
+      : Stream.value(position!);
 
   @override
   Stream<HeadingReading> headings() => noCompass

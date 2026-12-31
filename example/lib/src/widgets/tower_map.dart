@@ -17,6 +17,8 @@ class TowerMap extends StatelessWidget {
     required this.count,
     required this.estimate,
     required this.others,
+    this.nearby = const [],
+    this.north = 'N',
     required this.position,
     required this.heading,
   });
@@ -27,6 +29,12 @@ class TowerMap extends StatelessWidget {
   final int count;
   final TowerEstimate? estimate;
   final Iterable<TowerEstimate> others;
+
+  /// Recorded towers around the phone, drawn as outlines of what may be.
+  final List<TowerEstimate> nearby;
+
+  /// The letter for north, which is up.
+  final String north;
   final PhonePosition? position;
   final double? heading;
 
@@ -95,6 +103,17 @@ class _TowerPainter extends CustomPainter {
         );
       }
     }
+    if (tower == null) {
+      // The nearest ones show how far apart the towers are around here.
+      for (final near in map.nearby.take(3)) {
+        view = view.expandToInclude(
+          Rect.fromCircle(
+            center: meters(near.latitude, near.longitude),
+            radius: 60,
+          ),
+        );
+      }
+    }
     const margin = 28.0;
     final scale = math.min(
       (size.width - 2 * margin) / view.width,
@@ -134,6 +153,19 @@ class _TowerPainter extends CustomPainter {
         );
       }
       canvas.restore();
+    }
+
+    for (final near in map.nearby) {
+      final center = at(meters(near.latitude, near.longitude));
+      canvas.drawCircle(
+        center,
+        15,
+        Paint()
+          ..color = Inks.none
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5,
+      );
+      _icon(canvas, center, 18, Inks.none);
     }
 
     // Colours compare the places with each other, weakest to strongest.
@@ -186,6 +218,29 @@ class _TowerPainter extends CustomPainter {
         ..restore();
     }
     _scale(canvas, size, scale);
+    final letter = TextPainter(
+      text: TextSpan(
+        text: map.north,
+        style: AppText.strong.copyWith(
+          fontSize: 13,
+          height: 1,
+          color: Inks.paper,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final tip = Offset(size.width - 22 - letter.width, 14 + letter.height / 2);
+    canvas.drawPath(
+      Path()
+        ..moveTo(tip.dx - 5, tip.dy - 6)
+        ..lineTo(tip.dx, tip.dy + 5)
+        ..lineTo(tip.dx - 10, tip.dy + 5)
+        ..close(),
+      Paint()..color = Inks.paper,
+    );
+    letter
+      ..paint(canvas, Offset(size.width - 14 - letter.width, 14))
+      ..dispose();
   }
 
   void _icon(Canvas canvas, Offset center, double size, Color color) {
@@ -245,6 +300,7 @@ class _TowerPainter extends CustomPainter {
       old.map.count != map.count ||
       old.map.places.length != map.places.length ||
       old.map.estimate != map.estimate ||
+      old.map.nearby != map.nearby ||
       old.map.position != map.position ||
       old.map.heading != map.heading;
 }
