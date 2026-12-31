@@ -45,16 +45,27 @@ jobs:
           distribution: temurin
           java-version: 21
       - *flutter
+      # A pull request from a fork has no secrets, and none are needed there.
+      - name: Take the signing key, if there is one
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            printf %s "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          fi
       - name: Build the example
         working-directory: example
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: flutter build apk --release
-      # The app promises to send nothing and to record nothing.
+      # The app promises to record nothing.
       - name: Check the permissions
         run: |
           aapt=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
           "$aapt" dump permissions example/build/app/outputs/flutter-apk/app-release.apk | tee permissions.txt
           grep -q 'permission.CAMERA' permissions.txt
-          if grep -E 'INTERNET|RECORD_AUDIO|EXTERNAL_STORAGE' permissions.txt; then exit 1; fi
+          if grep -E 'RECORD_AUDIO|EXTERNAL_STORAGE|INSTALL_PACKAGES' permissions.txt; then exit 1; fi
       - name: Kotlin tests
         working-directory: example/android
         run: ./gradlew :flutter_cell_signal_info:testDebugUnitTest

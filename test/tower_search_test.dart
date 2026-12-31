@@ -201,6 +201,41 @@ void main() {
     });
   });
 
+  test('a record narrows the search, and gives way to measurements', () {
+    TowerEstimate? straight(TowerEstimate? record) {
+      final search = TowerSearch(lte(-90));
+      if (record != null) search.expectNear(record);
+      // Along a straight road the strength peaks beside the tower, but on which
+      // side of the road it stands stays open.
+      for (var i = 0; i <= 20; i++) {
+        final x = (i - 10) * 60.0;
+        final distance = math.sqrt(x * x + 300 * 300);
+        search.add(
+          lte((-100 - 34 * math.log(distance / 1000) / math.ln10).round()),
+          latitude: 0,
+          longitude: x / _metersPerDegree,
+        );
+      }
+      return search.estimate();
+    }
+
+    TowerEstimate record(double north) => TowerEstimate.recorded(
+      latitude: north / _metersPerDegree,
+      longitude: 0,
+      radiusMeters: 400,
+    );
+
+    final alone = straight(null)!;
+    final helped = straight(record(300))!;
+    double off(TowerEstimate e) => e.distanceFrom(300 / _metersPerDegree, 0);
+    expect(off(helped), lessThan(off(alone)));
+    expect(off(helped), lessThan(150));
+    expect(helped.radiusMeters, lessThan(alone.radiusMeters));
+    expect(helped.isRecorded, isFalse);
+    // A record that is kilometres off does not drag the result along.
+    expect(off(straight(record(8000))!), lessThan(1000));
+  });
+
   test('an estimate knows its way and distance from a place', () {
     final (estimate, _) = walk(3, 2000);
     final south = estimate!.latitude - 1000 / _metersPerDegree;

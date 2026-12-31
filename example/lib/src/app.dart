@@ -3,8 +3,10 @@ import 'package:flutter/services.dart';
 
 import 'home.dart';
 import 'radio_source.dart';
+import 'records_model.dart';
 import 'share_csv.dart';
 import 'theme.dart';
+import 'update_model.dart';
 import 'widgets/camera_view.dart';
 
 class CellSignalApp extends StatelessWidget {
@@ -16,6 +18,8 @@ class CellSignalApp extends StatelessWidget {
     this.initialTab = 0,
     this.camera = const CameraView(),
     this.onExport = shareCsv,
+    this.records,
+    this.updates,
   });
 
   final RadioSource source;
@@ -28,6 +32,10 @@ class CellSignalApp extends StatelessWidget {
 
   /// Gets the log as CSV when the person asks for it.
   final ValueChanged<String> onExport;
+
+  /// Stand-ins for the files and the network, in tests.
+  final RecordsModel? records;
+  final UpdateModel? updates;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -49,6 +57,8 @@ class CellSignalApp extends StatelessWidget {
         initialTab: initialTab,
         camera: camera,
         onExport: onExport,
+        records: records,
+        updates: updates,
       ),
     ),
   );

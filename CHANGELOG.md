@@ -41,7 +41,8 @@ Android measures, and everything that was simulated is gone.
   taken during one turn.
 * `SignalLog`, which keeps the measurements, sums them up and exports CSV and JSON.
 * `TowerSearch`, which works out where a tower probably stands from readings in many
-  places, with a circle that says how sure it is.
+  places, with a circle that says how sure it is. A record from a cell database can
+  give it a start.
 * `SignalFinding`, which names what holds the connection back.
 * `CellReading.airId`, to follow one cell from read to read.
 * `headings`, a compass that works flat and upright.

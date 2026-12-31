@@ -29,10 +29,23 @@ android {
         versionName = flutter.versionName
     }
 
+    // Android installs an update over the app only when both have the same key.
+    // CI takes it from the repository's secrets; without them the debug key of
+    // the machine signs, and an older build has to be removed first.
+    val keystore = System.getenv("ANDROID_KEYSTORE_FILE")?.takeIf { file(it).isFile }
+    if (keystore != null) {
+        signingConfigs.create("release") {
+            storeFile = file(keystore)
+            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("ANDROID_KEY_ALIAS") ?: "upload"
+            keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+                ?: System.getenv("ANDROID_KEYSTORE_PASSWORD")
+        }
+    }
+
     buildTypes {
         release {
-            // An example is never published, so the debug key is enough.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (keystore != null) "release" else "debug")
         }
     }
 }

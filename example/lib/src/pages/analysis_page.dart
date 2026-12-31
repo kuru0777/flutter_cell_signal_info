@@ -5,9 +5,11 @@ import '../icons.dart';
 import '../radio_model.dart';
 import '../strings.dart';
 import '../theme.dart';
+import '../update_model.dart';
 import '../widgets/cell_facts.dart';
 import '../widgets/field.dart';
 import '../widgets/timeline.dart';
+import '../widgets/update_notice.dart';
 
 /// What the measurements say is wrong, what to do about it, and the log behind
 /// it.
@@ -17,6 +19,7 @@ class AnalysisPage extends StatelessWidget {
     required this.model,
     required this.onDemo,
     required this.onExport,
+    required this.updates,
   });
 
   final RadioModel model;
@@ -24,6 +27,7 @@ class AnalysisPage extends StatelessWidget {
 
   /// Gets the log as CSV.
   final ValueChanged<String> onExport;
+  final UpdateModel updates;
 
   @override
   Widget build(BuildContext context) {
@@ -139,6 +143,10 @@ class AnalysisPage extends StatelessWidget {
             ],
           ),
         ],
+        PageSection(
+          title: strings.updateTitle,
+          children: [UpdatePanel(model: updates)],
+        ),
         const SizedBox(height: 32),
       ],
     );
