@@ -11,6 +11,7 @@ import '../strings.dart';
 import '../theme.dart';
 import '../tower_model.dart';
 import '../widgets/field.dart';
+import '../widgets/records.dart';
 import '../widgets/tower_map.dart';
 
 /// The hunt for the tower itself: walk or drive, and the circle closes in.
@@ -46,7 +47,7 @@ class TowerView extends StatelessWidget {
             ],
           ),
         ),
-        if (search != null || tower.position != null) ...[
+        if (search != null || tower.position != null || estimate != null) ...[
           const SizedBox(height: 16),
           SizedBox(
             height: mapHeight,
@@ -75,10 +76,16 @@ class TowerView extends StatelessWidget {
                   icon: const Icon(AppIcons.location, color: Inks.ink),
                   label: Text(strings.towerOpen),
                 ),
+              if (estimate != null && estimate.isRecorded) ...[
+                const RecordsCredit(),
+                const SizedBox(height: 8),
+              ],
               Text(
                 strings.towerCaveat,
                 style: AppText.body.copyWith(fontSize: 14),
               ),
+              const SizedBox(height: 12),
+              RecordsRow(model: tower.records),
             ],
           ),
         ),
@@ -97,8 +104,19 @@ class TowerView extends StatelessWidget {
     final search = tower.search;
     final estimate = tower.estimate;
     final position = tower.position;
+    if (estimate != null && estimate.isRecorded) {
+      final body = strings.towerRecordedBody(
+        distanceLabel(estimate.radiusMeters),
+      );
+      if (position == null) {
+        return tower.searching
+            ? (strings.towerWaiting, strings.towerWaitingBody)
+            : (strings.towerRecorded, '$body ${strings.towerRecordedStart}');
+      }
+      if (!tower.hasWay) return (strings.towerNear, body);
+      return (_where(strings, estimate, position), body);
+    }
     if (estimate != null && position != null) {
-      final away = estimate.distanceFrom(position.latitude, position.longitude);
       final within = strings.towerWithin(
         distanceLabel(estimate.halfRadiusMeters),
         distanceLabel(estimate.radiusMeters),
@@ -107,10 +125,7 @@ class TowerView extends StatelessWidget {
           ? ' ${strings.towerMore}'
           : '';
       if (!tower.hasWay) return (strings.towerNear, '$within$more');
-      final way = strings.point(
-        estimate.bearingFrom(position.latitude, position.longitude),
-      );
-      return (strings.towerAt(distanceLabel(away), way), '$within$more');
+      return (_where(strings, estimate, position), '$within$more');
     }
     if (tower.searching) {
       if (position == null) {
@@ -123,6 +138,15 @@ class TowerView extends StatelessWidget {
     }
     return (strings.towerTitle, strings.towerBody);
   }
+
+  static String _where(
+    Strings strings,
+    TowerEstimate estimate,
+    PhonePosition position,
+  ) => strings.towerAt(
+    distanceLabel(estimate.distanceFrom(position.latitude, position.longitude)),
+    strings.point(estimate.bearingFrom(position.latitude, position.longitude)),
+  );
 
   Future<void> _openMap(TowerEstimate estimate) async {
     final at =

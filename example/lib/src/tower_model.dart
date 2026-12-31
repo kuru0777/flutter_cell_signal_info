@@ -6,19 +6,22 @@ import 'package:flutter_cell_signal_info/flutter_cell_signal_info.dart';
 import 'hunt_model.dart';
 import 'radio_model.dart';
 import 'radio_source.dart';
+import 'records_model.dart';
 
 /// The search for where the towers stand, from readings taken on the way.
 ///
 /// This is the only part of the app that reads the position. It does so from
 /// the press of the button until the next one, and only while the app is in view.
 class TowerModel extends ChangeNotifier {
-  TowerModel(this.radio, this.hunt) {
+  TowerModel(this.radio, this.hunt, this.records) {
     radio.addListener(_onRadio);
+    records.addListener(_onRecords);
     hunt.addListener(notifyListeners);
   }
 
   final RadioModel radio;
   final HuntModel hunt;
+  final RecordsModel records;
 
   StreamSubscription<PhonePosition>? _positions;
   bool searching = false;
@@ -35,14 +38,33 @@ class TowerModel extends ChangeNotifier {
   final Map<Object, TowerSearch> _searches = {};
   final Map<Object, TowerEstimate?> _estimates = {};
 
+  /// What the records say, kept so that a lookup runs once per tower.
+  final Map<Object, TowerEstimate?> _recorded = {};
+
+  CellReading? get _cell =>
+      hunt.target ?? hunt.live ?? radio.cellular?.servingCell;
+
   Object? get _site {
-    final cell = hunt.target ?? hunt.live ?? radio.cellular?.servingCell;
+    final cell = _cell;
     return cell == null ? null : TowerSearch.siteOf(cell);
   }
 
+  TowerEstimate? _recordOf(CellReading cell) =>
+      _recorded.putIfAbsent(TowerSearch.siteOf(cell), () {
+        // The demo's cells are made up, so nothing real is known of them.
+        return radio.source.isDemo ? null : records.lookUp(cell);
+      });
+
   /// The search for the tower in question: the hunted one, or the one in use.
   TowerSearch? get search => _searches[_site];
-  TowerEstimate? get estimate => _estimates[_site];
+
+  /// The measured place, or until there is one, the recorded place.
+  TowerEstimate? get estimate {
+    final cell = _cell;
+    return cell == null
+        ? null
+        : _estimates[TowerSearch.siteOf(cell)] ?? _recordOf(cell);
+  }
 
   /// Whether the estimate says a side to look at. Inside the smaller
   /// circle every side is possible.
@@ -102,6 +124,12 @@ class TowerModel extends ChangeNotifier {
     position = null;
     _searches.clear();
     _estimates.clear();
+    _recorded.clear();
+  }
+
+  void _onRecords() {
+    _recorded.clear();
+    notifyListeners();
   }
 
   void _onRadio() {
@@ -125,6 +153,8 @@ class TowerModel extends ChangeNotifier {
     for (final cell in {?serving, ?hunted}) {
       final site = TowerSearch.siteOf(cell);
       final search = _searches[site] ??= TowerSearch(cell);
+      final record = _recordOf(cell);
+      if (record != null) search.expectNear(record);
       final before = search.places.length;
       final counted = search.add(
         cell,
@@ -153,6 +183,7 @@ class TowerModel extends ChangeNotifier {
     _disposed = true;
     radio.removeListener(_onRadio);
     hunt.removeListener(notifyListeners);
+    records.removeListener(_onRecords);
     unawaited(_positions?.cancel());
     super.dispose();
   }

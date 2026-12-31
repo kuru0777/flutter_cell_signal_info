@@ -151,6 +151,9 @@ after 2 km, and within about 50 m with timing advance. The larger circle held th
 more than four of five walks. Real streets can be worse, and small indoor cells break the
 model.
 
+If a cell database has the tower, `search.expectNear(TowerEstimate.recorded(...))`
+starts the search from there.
+
 **The key to look the cell up.** `CellReading.globalId` gives
 `mcc-mnc-area-cell`, which databases such as [OpenCelliD](https://opencellid.org)
 are searched by. Their positions are estimates from many phones, they have their
@@ -191,11 +194,12 @@ They are rules of thumb over measured values, not a prediction of speed.
 
 [`example/`](https://github.com/kuru0777/flutter_cell_signal_info/tree/main/example)
 is a complete signal meter in English and Turkish. The colour of the screen follows
-the signal, so you can walk around and see it change from the corner of your eye. It hunts for
-the better direction, also through the camera, compares places, searches for the tower, explains what is
-wrong and exports the log.
-Without a SIM it runs on demo data, and says so. The pictures here are drawn from
-that demo.
+the signal, so you can walk around and see it change from the corner of your eye. It
+hunts for the better direction, also through the camera, compares places, searches for
+the tower, explains what is wrong and exports the log. Without a SIM it runs on demo
+data, and says so. The pictures here are drawn from that demo.
+
+Once a day the app asks GitHub for its newest release. That is its only connection.
 
 ```sh
 cd example

@@ -13,10 +13,13 @@ import 'pages/signal_page.dart';
 import 'pages/wifi_page.dart';
 import 'radio_model.dart';
 import 'radio_source.dart';
+import 'records_model.dart';
 import 'strings.dart';
 import 'theme.dart';
 import 'tower_model.dart';
+import 'update_model.dart';
 import 'widgets/field.dart';
+import 'widgets/update_notice.dart';
 
 class Home extends StatefulWidget {
   const Home({
@@ -24,6 +27,8 @@ class Home extends StatefulWidget {
     required this.source,
     required this.camera,
     required this.onExport,
+    this.records,
+    this.updates,
     this.initialTab = 0,
   });
 
@@ -31,6 +36,8 @@ class Home extends StatefulWidget {
   final Widget camera;
   final ValueChanged<String> onExport;
   final int initialTab;
+  final RecordsModel? records;
+  final UpdateModel? updates;
 
   @override
   State<Home> createState() => _HomeState();
@@ -38,8 +45,10 @@ class Home extends StatefulWidget {
 
 class _HomeState extends State<Home> {
   late final RadioModel _model = RadioModel(widget.source)..start();
+  late final RecordsModel _records = widget.records ?? RecordsModel();
+  late final UpdateModel _updates = widget.updates ?? UpdateModel();
   late final HuntModel _hunt = HuntModel(_model);
-  late final TowerModel _tower = TowerModel(_model, _hunt);
+  late final TowerModel _tower = TowerModel(_model, _hunt, _records);
   late final AppLifecycleListener _lifecycle;
   late int _tab = widget.initialTab;
   bool _refused = false;
@@ -47,6 +56,8 @@ class _HomeState extends State<Home> {
   @override
   void initState() {
     super.initState();
+    unawaited(_records.load());
+    unawaited(_updates.checkDaily());
     _lifecycle = AppLifecycleListener(
       onHide: () {
         _model.stop();
@@ -57,6 +68,7 @@ class _HomeState extends State<Home> {
         _model.start();
         _hunt.wake();
         _tower.wake();
+        unawaited(_updates.checkDaily());
       },
     );
   }
@@ -67,6 +79,8 @@ class _HomeState extends State<Home> {
     _tower.dispose();
     _hunt.dispose();
     _model.dispose();
+    _records.dispose();
+    _updates.dispose();
     super.dispose();
   }
 
@@ -135,24 +149,31 @@ class _HomeState extends State<Home> {
             model: _model,
             onDemo: _toggleDemo,
             onExport: widget.onExport,
+            updates: _updates,
           ),
           _ => SignalPage(model: _model, onDemo: _toggleDemo),
         },
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _tab,
-          onDestinationSelected: (tab) => setState(() => _tab = tab),
-          destinations: [
-            for (final (index, icon) in const [
-              AppIcons.signal,
-              AppIcons.cells,
-              AppIcons.hunt,
-              AppIcons.analysis,
-              AppIcons.wifi,
-            ].indexed)
-              NavigationDestination(
-                icon: Icon(icon),
-                label: strings.tabs[index],
-              ),
+        bottomNavigationBar: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            UpdateNotice(model: _updates),
+            NavigationBar(
+              selectedIndex: _tab,
+              onDestinationSelected: (tab) => setState(() => _tab = tab),
+              destinations: [
+                for (final (index, icon) in const [
+                  AppIcons.signal,
+                  AppIcons.cells,
+                  AppIcons.hunt,
+                  AppIcons.analysis,
+                  AppIcons.wifi,
+                ].indexed)
+                  NavigationDestination(
+                    icon: Icon(icon),
+                    label: strings.tabs[index],
+                  ),
+              ],
+            ),
           ],
         ),
       ),

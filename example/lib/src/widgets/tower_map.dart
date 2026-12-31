@@ -9,7 +9,7 @@ import '../radio_source.dart';
 import '../theme.dart';
 
 /// The way so far from above, north up, over the ground where the tower likely
-/// stands. It has no streets, because the app has no internet to load them.
+/// stands. It has no streets, because loading them would tell a map server where you are.
 class TowerMap extends StatelessWidget {
   const TowerMap({
     super.key,
@@ -53,6 +53,8 @@ class _TowerPainter extends CustomPainter {
         ? (places.first.latitude, places.first.longitude)
         : position != null
         ? (position.latitude, position.longitude)
+        : map.estimate != null
+        ? (map.estimate!.latitude, map.estimate!.longitude)
         : null;
     if (home == null) return;
     final perLongitude = _perDegree * math.cos(home.$1 * math.pi / 180);
@@ -69,13 +71,21 @@ class _TowerPainter extends CustomPainter {
         ? null
         : meters(position.latitude, position.longitude);
     final route = [for (final p in places) meters(p.latitude, p.longitude)];
-    var view = Rect.fromCircle(center: phone ?? route.first, radius: 100);
+    var view = Rect.fromCircle(
+      center: phone ?? route.firstOrNull ?? tower!,
+      radius: 100,
+    );
     for (final point in route) {
       view = view.expandToInclude(Rect.fromCircle(center: point, radius: 40));
     }
     if (tower != null) {
-      view = view.expandToInclude(Rect.fromCircle(center: tower, radius: 60));
-      for (final spot in estimate!.spots) {
+      view = view.expandToInclude(
+        Rect.fromCircle(
+          center: tower,
+          radius: estimate!.isRecorded ? estimate.radiusMeters : 60,
+        ),
+      );
+      for (final spot in estimate.spots) {
         if (spot.likelihood < 0.4) continue;
         view = view.expandToInclude(
           Rect.fromCircle(
@@ -92,6 +102,21 @@ class _TowerPainter extends CustomPainter {
     );
     Offset at(Offset point) =>
         size.center(Offset.zero) + (point - view.center) * scale;
+
+    // A record knows only its area.
+    if (tower != null && estimate!.isRecorded) {
+      canvas
+        ..drawCircle(
+          at(tower),
+          estimate.radiusMeters * scale,
+          Paint()..color = Inks.blue.withValues(alpha: 0.35),
+        )
+        ..drawCircle(
+          at(tower),
+          estimate.halfRadiusMeters * scale,
+          Paint()..color = Inks.blue.withValues(alpha: 0.6),
+        );
+    }
 
     // Where it could be, brighter where it is likelier.
     if (estimate != null) {

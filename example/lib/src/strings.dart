@@ -84,6 +84,34 @@ class Strings {
     required this.towerGoBody,
     required this.towerAt,
     required this.towerWithin,
+    required this.towerRecorded,
+    required this.towerRecordedBody,
+    required this.towerRecordedStart,
+    required this.recordsTitle,
+    required this.recordsNone,
+    required this.recordsAdd,
+    required this.recordsHave,
+    required this.recordsOld,
+    required this.recordsRenew,
+    required this.recordsSteps,
+    required this.recordsPrivate,
+    required this.recordsPage,
+    required this.recordsPick,
+    required this.recordsReading,
+    required this.recordsWrong,
+    required this.recordsLarge,
+    required this.recordsRemove,
+    required this.recordsChanged,
+    required this.updateReady,
+    required this.updateGet,
+    required this.updateHide,
+    required this.updateTitle,
+    required this.updateVersion,
+    required this.updateCheck,
+    required this.updateChecking,
+    required this.updateNone,
+    required this.updateFailed,
+    required this.updateBody,
     required this.spotTitle,
     required this.spotBody,
     required this.spotMeasure,
@@ -225,6 +253,34 @@ class Strings {
   final String Function(int done, int total) towerGoBody;
   final String Function(String distance, String way) towerAt;
   final String Function(String half, String most) towerWithin;
+  final String towerRecorded;
+  final String Function(String most) towerRecordedBody;
+  final String towerRecordedStart;
+  final String recordsTitle;
+  final String recordsNone;
+  final String recordsAdd;
+  final String Function(String count, String day) recordsHave;
+  final String recordsOld;
+  final String recordsRenew;
+  final List<String> recordsSteps;
+  final String recordsPrivate;
+  final String recordsPage;
+  final String recordsPick;
+  final String recordsReading;
+  final String recordsWrong;
+  final String recordsLarge;
+  final String recordsRemove;
+  final String recordsChanged;
+  final String Function(String version) updateReady;
+  final String updateGet;
+  final String updateHide;
+  final String updateTitle;
+  final String Function(String version) updateVersion;
+  final String updateCheck;
+  final String updateChecking;
+  final String updateNone;
+  final String updateFailed;
+  final String updateBody;
   final String spotTitle;
   final String spotBody;
   final String spotMeasure;
@@ -397,6 +453,44 @@ class Strings {
     towerMap: 'Map of the way so far and the likely place of the tower',
     towerNoPosition: 'No position',
     towerShort: 'Tower',
+    towerRecorded: 'This tower is on record',
+    towerRecordedBody: (most) =>
+        'From the records on your phone: most likely within $most of the mark. '
+        'Walk or drive around to get closer.',
+    towerRecordedStart: 'Start the search to see how far away it is.',
+    recordsTitle: 'Tower records',
+    recordsNone: 'With a file of known cells you see a first guess at once.',
+    recordsAdd: 'Add the records',
+    recordsHave: (count, day) => '$count cells, up to $day',
+    recordsOld: 'There is a newer file. Yours is more than two months old.',
+    recordsRenew: 'Renew',
+    recordsSteps: const [
+      'Open the OpenCelliD page and sign up for free. You get an access token.',
+      'Enter the token there and download the file of your country. For Turkey '
+          'it is number 286.',
+      'Come back and choose the file. There is no need to unpack it.',
+    ],
+    recordsPrivate:
+        'The app looks the cell up on your phone. Its number is sent nowhere.',
+    recordsPage: 'Open the page',
+    recordsPick: 'Choose the file',
+    recordsReading: 'Reading the file',
+    recordsWrong: 'This file holds no cell records. Choose the CSV or its .gz.',
+    recordsLarge: 'This file is too large. Take the one of your country only.',
+    recordsRemove: 'Remove the records',
+    recordsChanged: 'The cells of one tower are averaged.',
+    updateReady: (version) => 'Version $version is out',
+    updateGet: 'Download',
+    updateHide: 'Hide',
+    updateTitle: 'This app',
+    updateVersion: (version) => 'Version $version',
+    updateCheck: 'Look for an update',
+    updateChecking: 'Looking',
+    updateNone: 'You have the newest version.',
+    updateFailed: 'Could not look. Check the connection.',
+    updateBody:
+        'Once a day the app asks GitHub for its newest version. That is its only '
+        'connection, and it sends no cell and no position.',
     spotTitle: 'Where is it better?',
     spotBody:
         'Stand in a place, measure it, then go to the next one. The best place '
@@ -490,7 +584,7 @@ class Strings {
     askBody:
         'A cell ID gives away roughly where you are, so Android asks for the '
         'location permission first. This app reads your position only while you '
-        'search for a tower, and sends nothing anywhere.',
+        'search for a tower, and sends neither to anyone.',
     allow: 'Allow',
     openSettings: 'Open settings',
     seeDemo: 'See it with demo data',
@@ -617,6 +711,45 @@ class Strings {
     towerMap: 'Şimdiye kadarki yol ve kulenin olası yeri',
     towerNoPosition: 'Konum alınamıyor',
     towerShort: 'Kule',
+    towerRecorded: 'Bu kule kayıtta var',
+    towerRecordedBody: (most) =>
+        'Telefonundaki kayda göre büyük olasılıkla işaretin $most çevresinde. '
+        'Daraltmak için gez.',
+    towerRecordedStart: 'Ne kadar uzakta olduğunu görmek için aramayı başlat.',
+    recordsTitle: 'Kule kayıtları',
+    recordsNone: 'Bilinen hücrelerin dosyasıyla ilk tahmini hemen görürsün.',
+    recordsAdd: 'Kayıtları ekle',
+    recordsHave: (count, day) => '$count hücre, son kayıt $day',
+    recordsOld: 'Daha yeni bir dosya var. Seninki iki aydan eski.',
+    recordsRenew: 'Yenile',
+    recordsSteps: const [
+      'OpenCelliD sayfasını aç ve ücretsiz üye ol. Sana bir erişim anahtarı '
+          'verir.',
+      'Anahtarı oraya gir ve ülkenin dosyasını indir. Türkiye 286 numara.',
+      'Buraya dön ve dosyayı seç. Açmana gerek yok.',
+    ],
+    recordsPrivate:
+        'Uygulama hücreyi telefonunda arar. Numarası hiçbir yere gönderilmez.',
+    recordsPage: 'Sayfayı aç',
+    recordsPick: 'Dosyayı seç',
+    recordsReading: 'Dosya okunuyor',
+    recordsWrong:
+        'Bu dosyada hücre kaydı yok. CSV dosyasını ya da .gz halini seç.',
+    recordsLarge: 'Bu dosya çok büyük. Yalnızca ülkenin dosyasını al.',
+    recordsRemove: 'Kayıtları kaldır',
+    recordsChanged: 'Bir kulenin hücreleri ortalandı.',
+    updateReady: (version) => '$version sürümü çıktı',
+    updateGet: 'İndir',
+    updateHide: 'Gizle',
+    updateTitle: 'Bu uygulama',
+    updateVersion: (version) => 'Sürüm $version',
+    updateCheck: 'Güncellemeye bak',
+    updateChecking: 'Bakılıyor',
+    updateNone: 'En yeni sürüm sende.',
+    updateFailed: 'Bakılamadı. Bağlantını kontrol et.',
+    updateBody:
+        "Uygulama günde bir kez GitHub'a en yeni sürümünü sorar. Tek bağlantısı "
+        'budur, hücre ya da konum göndermez.',
     spotTitle: 'Neresi daha iyi?',
     spotBody:
         'Bir yerde dur, ölç, sonra ötekine geç. En iyi yer en üste çıkar.',
@@ -708,8 +841,8 @@ class Strings {
     askTitle: 'Hücre verisi konum izninin arkasında',
     askBody:
         'Hücre kimliği bulunduğun yeri kabaca ele verir, bu yüzden Android önce '
-        'konum izni ister. Bu uygulama konumunu yalnızca kule ararken okur ve '
-        'hiçbir yere veri göndermez.',
+        'konum izni ister. Bu uygulama konumunu yalnızca kule ararken okur, '
+        'ikisini de kimseye göndermez.',
     allow: 'İzin ver',
     openSettings: 'Ayarları aç',
     seeDemo: 'Demo verisiyle gör',
