@@ -86,12 +86,15 @@ void main() {
 
   testWidgets('headings arrive, or the lack of a compass is said', (_) async {
     try {
-      final heading = await FlutterCellSignalInfo.headings.first.timeout(
-        const Duration(seconds: 5),
-      );
-      // ignore: avoid_print
-      print('HEADING ${heading.degrees} ${heading.accuracyDegrees}');
-      expect(heading.degrees, inInclusiveRange(0, 360));
+      // Each round switches the sensor on and off again.
+      for (var round = 0; round < 20; round++) {
+        final heading = await FlutterCellSignalInfo.headings.first.timeout(
+          const Duration(seconds: 5),
+        );
+        expect(heading.degrees, inInclusiveRange(0, 360));
+        // ignore: avoid_print
+        if (round == 0) print('HEADING ${heading.degrees}');
+      }
     } on CellSignalException catch (error) {
       expect(error.code, CellSignalException.unsupported);
     }

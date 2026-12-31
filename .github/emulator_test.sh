@@ -13,14 +13,25 @@ flutter build apk --debug
 apk="$RUNNER_TEMP/example.apk"
 cp build/app/outputs/flutter-apk/app-debug.apk "$apk"
 
-flutter test integration_test --reporter expanded 2>&1 | tee ../emulator-out/without-permissions.txt
+# An emulator can stop answering. Say what it was doing instead of waiting on.
+run() {
+  local out="../emulator-out/$1.txt"
+  shift
+  if ! timeout 300 flutter test "$@" --reporter expanded 2>&1 | tee "$out"; then
+    timeout 20 adb logcat -d -t 400 || echo "adb does not answer either"
+    timeout 20 adb shell dumpsys activity processes | grep -iE "ANR|notResponding|$app" | head -20 || true
+    exit 1
+  fi
+}
+
+run without-permissions integration_test
 
 for name in plugin_integration_test app_test; do
   # -g grants every permission in the manifest, and the test's own install keeps
   # them. A finished test uninstalls the app, so this comes before each.
   adb install -r -g "$apk"
   adb shell settings put secure location_mode 3
-  flutter test "integration_test/$name.dart" --reporter expanded 2>&1 | tee "../emulator-out/$name.txt"
+  run "$name" "integration_test/$name.dart"
 done
 grep -q 'ACCESS telephony=true location=true phone=true on=true' ../emulator-out/plugin_integration_test.txt
 grep -q '^SCREEN' ../emulator-out/app_test.txt
