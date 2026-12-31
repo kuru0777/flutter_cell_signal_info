@@ -12,7 +12,24 @@ class TowerEstimate {
     required this.halfRadiusMeters,
     required this.usedTiming,
     required this.spots,
-  });
+  }) : isRecorded = false;
+
+  /// A place that comes from a cell database and not from a [TowerSearch].
+  ///
+  /// Databases average the positions of phones that heard the cell, so the
+  /// place is the middle of the covered area. The tower can stand at its edge;
+  /// [radiusMeters] says how far that may be.
+  const TowerEstimate.recorded({
+    required this.latitude,
+    required this.longitude,
+    required this.radiusMeters,
+  }) : halfRadiusMeters = radiusMeters * 0.55,
+       usedTiming = false,
+       spots = const [],
+       isRecorded = true;
+
+  /// Whether it was looked up instead of measured.
+  final bool isRecorded;
 
   /// The middle of the likeliest ground, in degrees.
   final double latitude;
@@ -217,6 +234,12 @@ class TowerSearch {
   }
 
   double? _megahertz;
+  TowerEstimate? _record;
+
+  /// Tells the search where a database has the tower. The measurements then
+  /// start from there, and outweigh it once they say something else.
+  // ignore: use_setters_to_change_properties
+  void expectNear(TowerEstimate record) => _record = record;
 
   /// The longer side of the area that the places cover, in metres.
   double get spreadMeters {
@@ -283,6 +306,11 @@ class TowerSearch {
       restSquares += value * value;
     }
 
+    final record = _record;
+    final (recordX, recordY) = record == null
+        ? (0.0, 0.0)
+        : plane.toMeters(record.latitude, record.longitude);
+
     const rings = 44;
     const spokes = 72;
     const inner = 15.0;
@@ -335,6 +363,13 @@ class TowerSearch {
           timing * 0.7 / (1 + count / 150) +
           math.log(r2) -
           1.5 * math.log(r2 + 1e6);
+      if (record != null) {
+        // Falls off slowly, because a record can be plain wrong.
+        final off =
+            (math.pow(x - recordX, 2) + math.pow(y - recordY, 2)) /
+            math.pow(record.halfRadiusMeters, 2);
+        weights[index] -= 1.5 * math.log(1 + off);
+      }
     }
 
     final best = weights.reduce(math.max);

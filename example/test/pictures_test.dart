@@ -1,10 +1,13 @@
 @Tags(['pictures'])
 library;
 
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_cell_signal_info/flutter_cell_signal_info.dart';
 import 'package:flutter_cell_signal_info_example/src/app.dart';
 import 'package:flutter_cell_signal_info_example/src/radio_source.dart';
+import 'package:flutter_cell_signal_info_example/src/records_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 
@@ -115,6 +118,55 @@ void main() {
     await tester.tap(find.text('Camera'));
     await tester.pump();
     await save(tester, 'tower-camera');
+    await closeApp(tester);
+  });
+
+  testWidgets('records', (tester) async {
+    final folder = Directory.systemTemp.createTempSync('records');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    // A made-up tower of the test network, in the open sea.
+    final source = File('${folder.path}/001.csv')
+      ..writeAsStringSync(
+        'LTE,1,1,4021,19712,0,0.004,0.006,900,12,1,1700000000,1798000000,0\n'
+        'LTE,1,1,4021,19713,0,0.006,0.003,900,12,1,1700000000,1798000000,0\n',
+      );
+    final records = RecordsModel(
+      folder: () async => folder,
+      pick: () async => source.path,
+    );
+    await tester.runAsync(records.choose);
+    await openApp(
+      tester,
+      FixedSource(
+        info: const CellularInfo(
+          cells: [
+            CellReading(
+              technology: CellTechnology.lte,
+              connection: CellConnection.primary,
+              level: SignalLevel.good,
+              dbm: -91,
+              mcc: '001',
+              mnc: '01',
+              areaCode: 4021,
+              cellId: 19712,
+              physicalCellId: 214,
+              channel: 1300,
+            ),
+          ],
+        ),
+      ),
+      tab: 2,
+      locale: const Locale('tr'),
+      records: records,
+    );
+    await tester.tap(find.text('Kule'));
+    await run(tester, 1);
+    await save(tester, 'records');
+    await tester.ensureVisible(find.text('Yenile'));
+    await tester.pump();
+    await tester.tap(find.text('Yenile'));
+    await run(tester, 1);
+    await save(tester, 'records-sheet');
     await closeApp(tester);
   });
 

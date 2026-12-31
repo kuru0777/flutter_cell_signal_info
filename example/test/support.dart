@@ -5,6 +5,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_cell_signal_info/flutter_cell_signal_info.dart';
 import 'package:flutter_cell_signal_info_example/src/app.dart';
 import 'package:flutter_cell_signal_info_example/src/radio_source.dart';
+import 'package:flutter_cell_signal_info_example/src/records_model.dart';
+import 'package:flutter_cell_signal_info_example/src/update_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 
@@ -72,6 +74,13 @@ Future<void> loadAppFonts() async {
   }
 }
 
+/// A folder of its own for a model that keeps files.
+Future<Directory> emptyFolder() async {
+  final folder = Directory.systemTemp.createTempSync('cell_signal_test');
+  addTearDown(() => folder.deleteSync(recursive: true));
+  return folder;
+}
+
 /// Puts the app on a phone-sized screen.
 Future<void> openApp(
   WidgetTester tester,
@@ -83,6 +92,8 @@ Future<void> openApp(
   double textScale = 1,
   Widget camera = const ColoredBox(color: Color(0xFF55606B)),
   ValueChanged<String>? onExport,
+  RecordsModel? records,
+  UpdateModel? updates,
 }) async {
   tester.view.devicePixelRatio = 2.5;
   tester.view.physicalSize = size * 2.5;
@@ -99,6 +110,9 @@ Future<void> openApp(
       initialTab: tab,
       camera: camera,
       onExport: onExport ?? (_) {},
+      records: records ?? RecordsModel(folder: emptyFolder),
+      updates:
+          updates ?? UpdateModel(fetch: () async => '[]', folder: emptyFolder),
     ),
   );
   await tester.pump();
