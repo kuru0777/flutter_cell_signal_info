@@ -31,7 +31,7 @@ class ModeSwitch extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 onTap: () => onSelected(index),
                 child: Container(
-                  constraints: const BoxConstraints(minHeight: 52),
+                  constraints: const BoxConstraints(minHeight: 60),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 6,
                     vertical: 8,
@@ -41,18 +41,18 @@ class ModeSwitch extends StatelessWidget {
                       : Inks.ink.withValues(alpha: 0.1),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Row(
+                    child: Column(
                       children: [
                         Icon(
                           icons[index],
                           size: 20,
                           color: index == selected ? Inks.paper : Inks.ink,
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(height: 4),
                         Text(
                           label,
                           style: AppText.strong.copyWith(
-                            fontSize: 15,
+                            fontSize: 14,
                             color: index == selected ? Inks.paper : Inks.ink,
                           ),
                         ),

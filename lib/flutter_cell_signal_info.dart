@@ -17,5 +17,6 @@ export 'src/heading_reading.dart';
 export 'src/radio_access.dart';
 export 'src/signal_finding.dart';
 export 'src/signal_log.dart';
+export 'src/tower_search.dart';
 export 'src/turn_survey.dart';
 export 'src/wifi_info.dart';

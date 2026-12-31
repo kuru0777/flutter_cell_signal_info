@@ -8,12 +8,15 @@ import '../hunt_model.dart';
 import '../icons.dart';
 import '../strings.dart';
 import '../theme.dart';
+import '../tower_model.dart';
 import '../widgets/camera_view.dart';
 import '../widgets/cell_facts.dart';
 import '../widgets/field.dart';
 import '../widgets/mode_switch.dart';
 import '../widgets/rose.dart';
 import '../widgets/scope.dart';
+import '../widgets/tower_map.dart' show distanceLabel;
+import 'tower_view.dart';
 
 /// Three ways to look for more signal: a turn on the spot, the same turn through
 /// the camera, and a comparison of places. All of them only measure.
@@ -21,11 +24,13 @@ class HuntPage extends StatefulWidget {
   const HuntPage({
     super.key,
     required this.hunt,
+    required this.tower,
     required this.onDemo,
     this.camera = const CameraView(),
   });
 
   final HuntModel hunt;
+  final TowerModel tower;
   final VoidCallback onDemo;
 
   /// The picture behind the camera hunt.
@@ -39,6 +44,7 @@ class _HuntPageState extends State<HuntPage> {
   int _mode = 0;
 
   HuntModel get _hunt => widget.hunt;
+  TowerModel get _tower => widget.tower;
 
   @override
   void initState() {
@@ -54,7 +60,8 @@ class _HuntPageState extends State<HuntPage> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: _hunt,
+    // The tower's model passes on what the hunt's says.
+    listenable: _tower,
     builder: (context, _) {
       final strings = Strings.of(context);
       final result = _hunt.survey.result;
@@ -62,11 +69,12 @@ class _HuntPageState extends State<HuntPage> {
       final turn = best != null && _hunt.heading != null
           ? best.turnFrom(_hunt.heading!.degrees)
           : null;
-      final needsCompass = _mode != 2 && _hunt.noCompass;
+      final needsCompass = _mode < 2 && _hunt.noCompass;
       return ColorField(
         color: switch (_mode) {
           _ when needsCompass => Inks.none,
           2 => Inks.of(_hunt.live?.level ?? SignalLevel.none),
+          3 => _tower.hasWay ? Inks.good : Inks.moderate,
           _ => best == null ? Inks.moderate : Inks.good,
         },
         child: Column(
@@ -89,6 +97,7 @@ class _HuntPageState extends State<HuntPage> {
                               AppIcons.turn,
                               AppIcons.camera,
                               AppIcons.location,
+                              AppIcons.cells,
                             ],
                             selected: _mode,
                             onSelected: (mode) => setState(() => _mode = mode),
@@ -104,6 +113,11 @@ class _HuntPageState extends State<HuntPage> {
                       _Words(strings.noCompass, strings.noCompassBody)
                     else if (_mode == 2)
                       _Spots(hunt: _hunt)
+                    else if (_mode == 3)
+                      TowerView(
+                        tower: _tower,
+                        mapHeight: math.max(box.maxHeight * 0.48, 260),
+                      )
                     else ...[
                       _turnWords(strings, result, turn),
                       const SizedBox(height: 16),
@@ -145,6 +159,7 @@ class _HuntPageState extends State<HuntPage> {
                             progress: _hunt.survey.progress,
                             best: best,
                             points: strings.points,
+                            tower: _towerMark(strings),
                           ),
                         ),
                       Padding(
@@ -173,13 +188,30 @@ class _HuntPageState extends State<HuntPage> {
                   pageMargin,
                   16,
                 ),
-                child: _turnButton(strings, result),
+                child: _mode == 3
+                    ? TowerButton(tower: _tower)
+                    : _turnButton(strings, result),
               ),
           ],
         ),
       );
     },
   );
+
+  /// The tower for the camera, once the search knows a side to look at.
+  ///
+  /// The compass counts from magnetic north and the map from true north. They
+  /// differ by a few degrees in most places, less than the estimate is off.
+  TowerMark? _towerMark(Strings strings) {
+    final estimate = _tower.estimate;
+    final position = _tower.position;
+    if (!_tower.hasWay || estimate == null || position == null) return null;
+    final away = estimate.distanceFrom(position.latitude, position.longitude);
+    return TowerMark(
+      estimate.bearingFrom(position.latitude, position.longitude),
+      '${strings.towerShort} ~${distanceLabel(away)}',
+    );
+  }
 
   Widget _turnButton(Strings strings, SurveyResult? result) {
     final (icon, label) = switch (result) {

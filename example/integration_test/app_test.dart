@@ -61,6 +61,25 @@ void main() {
       );
     }
 
+    // An emulator stands still, so the search starts but finds nothing.
+    await tester.tap(find.text('Tower'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Start searching'));
+    for (
+      var i = 0;
+      i < 100 && find.text('Start moving').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    // ignore: avoid_print
+    print(
+      'POSITION ${find.text('Start moving').evaluate().isNotEmpty ? 'yes' : 'no'}',
+    );
+    expect(find.text('No position'), findsNothing);
+    await tester.tap(find.text('Stop'));
+    await tester.pump(const Duration(milliseconds: 300));
+
     await tester.tap(find.text('Analysis'));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Over time'), findsOneWidget);
