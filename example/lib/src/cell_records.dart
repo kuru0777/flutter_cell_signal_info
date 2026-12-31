@@ -11,6 +11,9 @@ enum RecordsProblem {
   /// It holds no rows in OpenCelliD's format.
   notRecords,
 
+  /// It ends in the middle, as a download does that broke off.
+  incomplete,
+
   /// It holds more cells than a phone should keep, such as the whole world.
   tooLarge,
 }
@@ -76,7 +79,14 @@ class CellRecords {
     final head = await file.openRead(0, 2).expand((bytes) => bytes).toList();
     final zipped = head.length == 2 && head[0] == 0x1f && head[1] == 0x8b;
     final bytes = file.openRead();
+    var size = 0;
+    var last = 0;
     final lines = (zipped ? bytes.transform(gzip.decoder) : bytes)
+        .map((chunk) {
+          size += chunk.length;
+          if (chunk.isNotEmpty) last = chunk.last;
+          return chunk;
+        })
         .transform(latin1.decoder)
         .transform(const LineSplitter());
 
@@ -85,9 +95,13 @@ class CellRecords {
     final longitudes = <int>[];
     final reaches = <int>[];
     var newest = 0;
+    var columns = 0;
+    var lastColumns = 0;
     try {
       await for (final line in lines) {
         final row = line.split(',');
+        if (columns == 0) columns = row.length;
+        if (line.isNotEmpty) lastColumns = row.length;
         if (row.length < 13) continue;
         final key = _keyOf(
           row[0],
@@ -113,6 +127,11 @@ class CellRecords {
       throw const RecordsException(RecordsProblem.notRecords);
     }
     if (keys.isEmpty) throw const RecordsException(RecordsProblem.notRecords);
+    // The decoder takes a file that breaks off for a shorter one.
+    final whole = zipped
+        ? await _isWhole(file, size, endsLine: last == 0x0A)
+        : lastColumns >= columns;
+    if (!whole) throw const RecordsException(RecordsProblem.incomplete);
 
     final order = List<int>.generate(keys.length, (i) => i)
       ..sort((a, b) => keys[a].compareTo(keys[b]));
@@ -133,6 +152,24 @@ class CellRecords {
     final fresh = File('$target.new');
     await fresh.writeAsBytes(table, flush: true);
     await fresh.rename(target);
+  }
+
+  /// Whether a gzip file is all there. Its last four bytes say how much its last
+  /// part unpacks to, and nearly every file has only one part.
+  static Future<bool> _isWhole(
+    File file,
+    int size, {
+    required bool endsLine,
+  }) async {
+    final length = await file.length();
+    final tail = await file
+        .openRead(math.max(0, length - 4))
+        .expand((bytes) => bytes)
+        .toList();
+    if (tail.length < 4) return false;
+    final said = ByteData.sublistView(Uint8List.fromList(tail))
+        .getUint32(0, Endian.little);
+    return said == size & 0xFFFFFFFF || (said < size && endsLine);
   }
 
   static const _radios = {'GSM': 1, 'UMTS': 2, 'LTE': 3, 'NR': 4};
@@ -160,23 +197,90 @@ class CellRecords {
     return low;
   }
 
+  static String _radioOf(CellReading cell) => switch (cell.technology) {
+    CellTechnology.gsm => 'GSM',
+    CellTechnology.wcdma => 'UMTS',
+    CellTechnology.lte => 'LTE',
+    CellTechnology.nr => 'NR',
+    _ => '',
+  };
+
+  /// The rows of the network that [cell] belongs to, for one radio.
+  (int, int) _networkRows(String radio, CellReading cell) {
+    final from = _keyOf(
+      radio,
+      int.tryParse(cell.mcc ?? ''),
+      int.tryParse(cell.mnc ?? ''),
+      0,
+      0,
+    );
+    return from == null ? (0, 0) : (_find(from), _find(from + (1 << 36)));
+  }
+
+  /// How many cells it holds of the network that [cell] belongs to.
+  int countOfNetwork(CellReading cell) {
+    var count = 0;
+    for (final radio in _radios.keys) {
+      final (from, to) = _networkRows(radio, cell);
+      count += to - from;
+    }
+    return count;
+  }
+
+  /// The recorded towers around a place that have the network and the radio of
+  /// [cell], nearest first. The tower of [cell] itself is left out.
+  List<TowerEstimate> near(
+    CellReading cell, {
+    required double latitude,
+    required double longitude,
+    double withinMeters = 5000,
+    int most = 12,
+  }) {
+    final lte = cell.technology == CellTechnology.lte;
+    final id = cell.cellId ?? -1;
+    final ownSite = switch (cell.technology) {
+      CellTechnology.lte => id >> 8,
+      CellTechnology.gsm => ((cell.areaCode ?? 0) << 16) + id,
+      _ => id,
+    };
+    final (from, to) = _networkRows(_radioOf(cell), cell);
+    // The sides of an LTE tower differ in the last byte, so they are neighbours
+    // in the table.
+    int siteAt(int row) {
+      final identity = _keyAt(row) & ((1 << 36) - 1);
+      return lte ? identity >> 8 : identity;
+    }
+
+    final found = <(double, TowerEstimate)>[];
+    var row = from;
+    while (row < to) {
+      final site = siteAt(row);
+      final first = row;
+      while (row < to && siteAt(row) == site) {
+        row++;
+      }
+      if (site == ownSite) continue;
+      final at = _headBytes + first * _rowBytes + 8;
+      // A quick look at the first side spares the rest of the country.
+      if ((_data.getInt32(at) / 1e6 - latitude).abs() > 0.2) continue;
+      final place = _average(first, row);
+      final away = place.distanceFrom(latitude, longitude);
+      if (away <= withinMeters) found.add((away, place));
+    }
+    found.sort((a, b) => a.$1.compareTo(b.$1));
+    return [for (final (_, place) in found.take(most)) place];
+  }
+
   /// Where the tower of [cell] is recorded, or `null` if it is not.
   ///
   /// The cells of one LTE site are averaged. Each was heard mostly on its own
   /// side of the tower, so together they come closer to it.
   TowerEstimate? lookUp(CellReading cell) {
-    final radio = switch (cell.technology) {
-      CellTechnology.gsm => 'GSM',
-      CellTechnology.wcdma => 'UMTS',
-      CellTechnology.lte => 'LTE',
-      CellTechnology.nr => 'NR',
-      _ => '',
-    };
     final id = cell.cellId;
     if (id == null) return null;
     final lte = cell.technology == CellTechnology.lte;
     final from = _keyOf(
-      radio,
+      _radioOf(cell),
       int.tryParse(cell.mcc ?? ''),
       int.tryParse(cell.mnc ?? ''),
       cell.areaCode,
@@ -185,16 +289,23 @@ class CellRecords {
     if (from == null) return null;
     final to = from + (lte ? 0xFF : 0);
 
-    final places = <(double, double, double)>[];
-    for (var row = _find(from); row < length && _keyAt(row) <= to; row++) {
-      final at = _headBytes + row * _rowBytes + 8;
-      places.add((
-        _data.getInt32(at) / 1e6,
-        _data.getInt32(at + 4) / 1e6,
-        _data.getUint32(at + 8).toDouble(),
-      ));
+    final first = _find(from);
+    var end = first;
+    while (end < length && _keyAt(end) <= to) {
+      end++;
     }
-    if (places.isEmpty) return null;
+    return end == first ? null : _average(first, end);
+  }
+
+  TowerEstimate _average(int first, int end) {
+    final places = [
+      for (var row = first; row < end; row++)
+        (
+          _data.getInt32(_headBytes + row * _rowBytes + 8) / 1e6,
+          _data.getInt32(_headBytes + row * _rowBytes + 12) / 1e6,
+          _data.getUint32(_headBytes + row * _rowBytes + 16).toDouble(),
+        ),
+    ];
     double mean(double Function((double, double, double)) of) =>
         places.fold(0.0, (sum, place) => sum + of(place)) / places.length;
     // The reach of a cell is how far away it was heard. Its tower is somewhere

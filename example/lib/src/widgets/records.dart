@@ -90,7 +90,10 @@ class RecordsRow extends StatelessWidget {
               style: AppText.body.copyWith(fontSize: 14),
             ),
             TextButton(
-              style: TextButton.styleFrom(padding: EdgeInsets.zero),
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                alignment: AlignmentDirectional.centerStart,
+              ),
               onPressed: () => unawaited(
                 openSheet<void>(context, (_) => RecordsSheet(model: model)),
               ),
@@ -177,6 +180,7 @@ class RecordsSheet extends StatelessWidget {
                 liveRegion: true,
                 child: Text(switch (model.problem!) {
                   RecordsProblem.notRecords => strings.recordsWrong,
+                  RecordsProblem.incomplete => strings.recordsCut,
                   RecordsProblem.tooLarge => strings.recordsLarge,
                 }, style: AppText.strong),
               ),

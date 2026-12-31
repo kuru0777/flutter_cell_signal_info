@@ -24,9 +24,17 @@ class TowerView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = Strings.of(context);
-    final (title, body) = _words(strings);
+    final (title, body) = _words(context, strings);
     final search = tower.search;
     final estimate = tower.estimate;
+    final nearby = tower.nearby;
+    final counting =
+        tower.searching &&
+        tower.position != null &&
+        (estimate == null || estimate.isRecorded);
+    final measured = search?.places.length ?? 0;
+    // A map with nothing on it but the phone needs less room.
+    final bare = estimate == null && nearby.isEmpty && measured < 8;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -44,13 +52,17 @@ class TowerView extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(body, style: AppText.body),
+              if (counting && measured < TowerSearch.minPlaces) ...[
+                const SizedBox(height: 12),
+                _Steps(done: measured, total: TowerSearch.minPlaces),
+              ],
             ],
           ),
         ),
         if (search != null || tower.position != null || estimate != null) ...[
           const SizedBox(height: 16),
           SizedBox(
-            height: mapHeight,
+            height: bare ? mapHeight * 0.6 : mapHeight,
             child: Semantics(
               label: strings.towerMap,
               child: TowerMap(
@@ -58,6 +70,8 @@ class TowerView extends StatelessWidget {
                 count: tower.radio.log.samples.length,
                 estimate: estimate,
                 others: tower.others,
+                nearby: nearby,
+                north: strings.points.first,
                 position: tower.position,
                 heading: tower.hunt.heading?.degrees,
               ),
@@ -76,16 +90,23 @@ class TowerView extends StatelessWidget {
                   icon: const Icon(AppIcons.location, color: Inks.ink),
                   label: Text(strings.towerOpen),
                 ),
-              if (estimate != null && estimate.isRecorded) ...[
-                const RecordsCredit(),
+              if (nearby.isNotEmpty) ...[
+                Text(
+                  strings.towerNearby,
+                  style: AppText.body.copyWith(fontSize: 14),
+                ),
                 const SizedBox(height: 8),
               ],
+              if ((estimate?.isRecorded ?? false) || nearby.isNotEmpty) ...[
+                const RecordsCredit(),
+                const SizedBox(height: 12),
+              ],
+              RecordsRow(model: tower.records),
+              const SizedBox(height: 12),
               Text(
                 strings.towerCaveat,
                 style: AppText.body.copyWith(fontSize: 14),
               ),
-              const SizedBox(height: 12),
-              RecordsRow(model: tower.records),
             ],
           ),
         ),
@@ -93,7 +114,7 @@ class TowerView extends StatelessWidget {
     );
   }
 
-  (String, String) _words(Strings strings) {
+  (String, String) _words(BuildContext context, Strings strings) {
     final problem = tower.problem;
     if (problem != null) {
       return (
@@ -131,9 +152,24 @@ class TowerView extends StatelessWidget {
       if (position == null) {
         return (strings.towerWaiting, strings.towerWaitingBody);
       }
+      final go = strings.towerGoBody(
+        search?.places.length ?? 0,
+        TowerSearch.minPlaces,
+      );
       return (
         strings.towerGo,
-        strings.towerGoBody(search?.places.length ?? 0, TowerSearch.minPlaces),
+        tower.isUnrecorded ? '${strings.towerMissingShort} $go' : go,
+      );
+    }
+    if (tower.isUnrecorded) {
+      final count = tower.networkCells;
+      return (
+        strings.towerMissing,
+        count == 0
+            ? strings.towerMissingNetwork
+            : strings.towerMissingBody(
+                MaterialLocalizations.of(context).formatDecimal(count),
+              ),
       );
     }
     return (strings.towerTitle, strings.towerBody);
@@ -154,6 +190,31 @@ class TowerView extends StatelessWidget {
         '${estimate.longitude.toStringAsFixed(5)}';
     await launchUrl(Uri.parse('geo:$at?q=$at'));
   }
+}
+
+/// One block for each place the search needs, filled as they are measured.
+class _Steps extends StatelessWidget {
+  const _Steps({required this.done, required this.total});
+
+  final int done;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Row(
+      children: [
+        for (var i = 0; i < total; i++) ...[
+          if (i > 0) const SizedBox(width: 4),
+          Expanded(
+            child: Container(
+              height: 12,
+              color: i < done ? Inks.ink : Inks.ink.withValues(alpha: 0.15),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 /// Starts and stops the search, or leads to what stands in its way.
