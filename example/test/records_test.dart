@@ -3,8 +3,10 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_cell_signal_info/flutter_cell_signal_info.dart';
 import 'package:flutter_cell_signal_info_example/src/cell_records.dart';
+import 'package:flutter_cell_signal_info_example/src/radio_source.dart';
 import 'package:flutter_cell_signal_info_example/src/records_model.dart';
 import 'package:flutter_cell_signal_info_example/src/update_model.dart';
+import 'package:flutter_cell_signal_info_example/src/widgets/tower_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show FilledButton;
 
@@ -109,6 +111,98 @@ void main() {
     expect((await CellRecords.open(table))!.length, 6);
     table.writeAsBytesSync([1, 2, 3]);
     expect(await CellRecords.open(table), isNull);
+  });
+
+  test('notices a download that broke off', () async {
+    final incomplete = throwsA(
+      isA<RecordsException>().having(
+        (e) => e.problem,
+        'problem',
+        RecordsProblem.incomplete,
+      ),
+    );
+    final many = [
+      for (var i = 0; i < 20000; i++)
+        'LTE,1,1,4021,${i * 7919 % 99999999},0,0.0$i,0.0$i,1000,12,1,'
+            '1700000000,1790000000,0\n',
+    ].join();
+    final zipped = gzip.encode(many.codeUnits);
+    expect((await read(zipped))!.length, 20000);
+    for (final share in [0.1, 0.5, 0.9, 0.9999]) {
+      await expectLater(
+        read(zipped.sublist(0, (zipped.length * share).round())),
+        incomplete,
+      );
+    }
+    await expectLater(
+      read(many.substring(0, many.length - 40).codeUnits),
+      incomplete,
+    );
+    // Two gzip files in one are unusual, but whole.
+    final double = [...zipped, ...gzip.encode(_rows.codeUnits)];
+    expect((await read(double))!.length, 20006);
+  });
+
+  test('finds the towers around, of the same network only', () async {
+    const more =
+        'LTE,1,1,4021,51200,0,0.030,0.010,1000,12,1,1700000000,1790000000,0\n'
+        'LTE,1,1,4021,51201,0,0.032,0.010,1000,12,1,1700000000,1790000000,0\n'
+        'LTE,1,2,4021,76800,0,0.021,0.010,1000,12,1,1700000000,1790000000,0\n';
+    final records = (await read('$_rows$more'.codeUnits))!;
+    final here = cell(CellTechnology.lte, 25600);
+    List<TowerEstimate> near(CellReading cell) =>
+        records.near(cell, latitude: 0.012, longitude: 0.0205);
+    final found = near(here);
+    expect(found, hasLength(2));
+    expect(found.first.longitude, closeTo(0.021, 1e-6));
+    expect(found.last.longitude, closeTo(0.031, 1e-6));
+    expect(near(cell(CellTechnology.lte, 19712)), hasLength(1));
+    expect(near(cell(CellTechnology.lte, 1, mnc: '02')), hasLength(1));
+    expect(near(cell(CellTechnology.lte, 1, mnc: '03')), isEmpty);
+    expect(records.countOfNetwork(here), 8);
+    expect(records.countOfNetwork(cell(CellTechnology.lte, 1, mnc: '03')), 0);
+  });
+
+  testWidgets('says when the tower is not in the file, and shows the others', (
+    tester,
+  ) async {
+    final source = File('${folder.path}/286.csv')..writeAsStringSync(_rows);
+    Future<void> open(CellReading reading) async {
+      final model = RecordsModel(
+        folder: () async => folder,
+        pick: () async => source.path,
+      );
+      await tester.runAsync(model.choose);
+      await openApp(
+        tester,
+        FixedSource(
+          info: CellularInfo(cells: [reading]),
+          position: const PhonePosition(0.012, 0.018, accuracyMeters: 8),
+        ),
+        tab: 2,
+        records: model,
+      );
+      await tester.runAsync(model.load);
+      await tester.tap(find.text('Tower'));
+      await tester.pump();
+    }
+
+    await open(cell(CellTechnology.lte, 1, mnc: '03'));
+    expect(find.text('Not on record'), findsOneWidget);
+    expect(find.textContaining('no cells of this network'), findsOneWidget);
+    await closeApp(tester);
+
+    await open(cell(CellTechnology.lte, 25600));
+    expect(find.textContaining('has 6 cells of this network'), findsOneWidget);
+    await tester.tap(find.text('Start searching'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Start moving'), findsOneWidget);
+    expect(find.textContaining('not in your file'), findsOneWidget);
+    final map = tester.widget<TowerMap>(find.byType(TowerMap));
+    expect(map.nearby, hasLength(1));
+    expect(map.estimate, isNull);
+    await closeApp(tester);
   });
 
   testWidgets('shows a tower from the records at once', (tester) async {

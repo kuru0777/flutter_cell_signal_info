@@ -85,6 +85,12 @@ class Strings {
     required this.towerAt,
     required this.towerWithin,
     required this.towerRecorded,
+    required this.towerMissing,
+    required this.towerMissingShort,
+    required this.towerMissingBody,
+    required this.towerMissingNetwork,
+    required this.towerNearby,
+    required this.recordsCut,
     required this.towerRecordedBody,
     required this.towerRecordedStart,
     required this.recordsTitle,
@@ -254,6 +260,12 @@ class Strings {
   final String Function(String distance, String way) towerAt;
   final String Function(String half, String most) towerWithin;
   final String towerRecorded;
+  final String towerMissing;
+  final String towerMissingShort;
+  final String Function(String cells) towerMissingBody;
+  final String towerMissingNetwork;
+  final String towerNearby;
+  final String recordsCut;
   final String Function(String most) towerRecordedBody;
   final String towerRecordedStart;
   final String recordsTitle;
@@ -437,7 +449,8 @@ class Strings {
     towerWaitingBody: 'Go outside if it takes long.',
     towerGo: 'Start moving',
     towerGoBody: (done, total) => done < total
-        ? 'Measured in $done of at least $total places.'
+        ? 'Measured in $done of at least $total places. A new one counts every '
+              '40 metres.'
         : 'Go a little farther. The places are still too close together.',
     towerNear: 'Somewhere around here',
     towerAt: (distance, way) => 'About $distance $way',
@@ -453,6 +466,19 @@ class Strings {
     towerMap: 'Map of the way so far and the likely place of the tower',
     towerNoPosition: 'No position',
     towerShort: 'Tower',
+    towerMissing: 'Not on record',
+    towerMissingShort: 'This tower is not in your file.',
+    towerMissingBody: (cells) =>
+        'Your file has $cells cells of this network, but not this tower. Walk or '
+        'drive around and the app works out where it stands.',
+    towerMissingNetwork:
+        'Your file has no cells of this network. Check that it is the file of '
+        'your country.',
+    towerNearby:
+        'Circled marks are other towers of this network from your file.',
+    recordsCut:
+        'This file breaks off in the middle, so its download did not finish. '
+        'Download it again.',
     towerRecorded: 'This tower is on record',
     towerRecordedBody: (most) =>
         'From the records on your phone: most likely within $most of the mark. '
@@ -694,7 +720,8 @@ class Strings {
     towerWaitingBody: 'Uzun sürerse açık havaya çık.',
     towerGo: 'Gezmeye başla',
     towerGoBody: (done, total) => done < total
-        ? 'En az $total yerden $done tanesi ölçüldü.'
+        ? 'En az $total yerden $done tanesi ölçüldü. Her 40 metrede bir yenisi '
+              'sayılır.'
         : 'Biraz daha uzağa git, ölçülen yerler birbirine çok yakın.',
     towerNear: 'Bu civarda bir yerde',
     towerAt: (distance, way) =>
@@ -711,6 +738,17 @@ class Strings {
     towerMap: 'Şimdiye kadarki yol ve kulenin olası yeri',
     towerNoPosition: 'Konum alınamıyor',
     towerShort: 'Kule',
+    towerMissing: 'Kule dosyada yok',
+    towerMissingShort: 'Bu kule dosyanda yok.',
+    towerMissingBody: (cells) =>
+        'Dosyanda bu şebekeden $cells hücre var, ama bu kule yok. Yürü ya da '
+        'arabayla gez, uygulama yerini ölçümden hesaplasın.',
+    towerMissingNetwork:
+        'Dosyanda bu şebekeden hiç hücre yok. Kendi ülkenin dosyası olduğuna '
+        'bak.',
+    towerNearby: 'Halkalı işaretler, dosyandaki bu şebekeye ait başka kuleler.',
+    recordsCut:
+        'Bu dosya yarıda kesiliyor, yani indirmesi bitmemiş. Yeniden indir.',
     towerRecorded: 'Bu kule kayıtta var',
     towerRecordedBody: (most) =>
         'Telefonundaki kayda göre büyük olasılıkla işaretin $most çevresinde. '
