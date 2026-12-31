@@ -1,0 +1,95 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_cell_signal_info/flutter_cell_signal_info.dart';
+import 'package:flutter_cell_signal_info_example/src/app.dart';
+import 'package:flutter_cell_signal_info_example/src/radio_source.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show ThemeMode;
+
+/// A source that says exactly what a test tells it to.
+class FixedSource implements RadioSource {
+  FixedSource({this.info, this.error, this.wifiInfo, this.noCompass = false});
+
+  final CellularInfo? info;
+  final CellSignalException? error;
+  final WifiInfo? wifiInfo;
+  final bool noCompass;
+
+  @override
+  bool get isDemo => false;
+
+  @override
+  Stream<CellularInfo> cellular() => error != null
+      ? Stream.error(error!)
+      : info != null
+      ? Stream.value(info!)
+      : const Stream.empty();
+
+  @override
+  Stream<WifiInfo?> wifi() => Stream.value(wifiInfo);
+
+  @override
+  Stream<HeadingReading> headings() => noCompass
+      ? Stream.error(
+          const CellSignalException(CellSignalException.unsupported, 'none'),
+        )
+      : Stream.value(const HeadingReading(degrees: 0));
+}
+
+/// Tests draw text as boxes unless the fonts are loaded by hand.
+Future<void> loadAppFonts() async {
+  const fonts = {
+    'Archivo': ['Archivo-Medium', 'Archivo-Bold'],
+    'Archivo Expanded': ['ArchivoExpanded-Bold', 'ArchivoExpanded-Black'],
+    'Phosphor Bold': ['Phosphor-Bold'],
+    'Phosphor Fill': ['Phosphor-Fill'],
+  };
+  for (final MapEntry(:key, :value) in fonts.entries) {
+    final loader = FontLoader(key);
+    for (final file in value) {
+      loader.addFont(
+        File('fonts/$file.ttf')
+            .readAsBytes()
+            .then((bytes) => ByteData.sublistView(bytes)),
+      );
+    }
+    await loader.load();
+  }
+}
+
+/// Puts the app on a phone-sized screen.
+Future<void> openApp(
+  WidgetTester tester,
+  RadioSource source, {
+  int tab = 0,
+  Locale locale = const Locale('en'),
+  ThemeMode themeMode = ThemeMode.light,
+  Size size = const Size(400, 860),
+  double textScale = 1,
+}) async {
+  tester.view.devicePixelRatio = 2.5;
+  tester.view.physicalSize = size * 2.5;
+  // The status bar and the gesture bar.
+  tester.view.padding = const FakeViewPadding(top: 36 * 2.5, bottom: 16 * 2.5);
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearAllTestValues);
+  await tester.pumpWidget(
+    CellSignalApp(
+      source: source,
+      locale: locale,
+      themeMode: themeMode,
+      initialTab: tab,
+    ),
+  );
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 20));
+}
+
+/// Takes the app down and lets the demo's last timers run out.
+Future<void> closeApp(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 2));
+}

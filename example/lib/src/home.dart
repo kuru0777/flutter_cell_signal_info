@@ -1,0 +1,180 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_cell_signal_info/flutter_cell_signal_info.dart';
+import 'package:permission_handler/permission_handler.dart';
+
+import 'icons.dart';
+import 'pages/cells_page.dart';
+import 'pages/signal_page.dart';
+import 'pages/turn_page.dart';
+import 'pages/wifi_page.dart';
+import 'radio_model.dart';
+import 'radio_source.dart';
+import 'strings.dart';
+import 'theme.dart';
+import 'widgets/field.dart';
+
+class Home extends StatefulWidget {
+  const Home({super.key, required this.source, this.initialTab = 0});
+
+  final RadioSource source;
+  final int initialTab;
+
+  @override
+  State<Home> createState() => _HomeState();
+}
+
+class _HomeState extends State<Home> {
+  late final RadioModel _model = RadioModel(widget.source)..start();
+  late final AppLifecycleListener _lifecycle;
+  late int _tab = widget.initialTab;
+  bool _refused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onHide: _model.stop,
+      onShow: _model.start,
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _model.dispose();
+    super.dispose();
+  }
+
+  Future<void> _ask() async {
+    if (_refused) {
+      await openAppSettings();
+      return;
+    }
+    // Android shows no dialog once it was refused for good; the button then
+    // leads to the settings.
+    final status = await [Permission.location, Permission.phone].request();
+    if (!mounted) return;
+    setState(() {
+      _refused = status[Permission.location]?.isPermanentlyDenied ?? false;
+    });
+  }
+
+  void _toggleDemo() =>
+      _model.use(_model.source.isDemo ? widget.source : DemoSource());
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = Strings.of(context);
+    return ListenableBuilder(
+      listenable: _model,
+      builder: (context, _) => Scaffold(
+        body: switch (_tab) {
+          3 => WifiPage(model: _model, onDemo: _toggleDemo),
+          _ when _model.error != null => _Problem(
+            error: _model.error!,
+            refused: _refused,
+            onAsk: () => unawaited(_ask()),
+            onDemo: _toggleDemo,
+          ),
+          _ when _model.cellular == null => MessageField(
+            color: Inks.none,
+            icon: AppIcons.signal,
+            title: strings.waiting,
+            body: strings.waitingBody,
+          ),
+          2 => TurnPage(
+            key: ValueKey(_model.source),
+            model: _model,
+            onDemo: _toggleDemo,
+          ),
+          _ when _model.cellular!.servingCell == null => MessageField(
+            color: Inks.none,
+            icon: AppIcons.noSignal,
+            title: strings.noService,
+            body: strings.noServiceBody,
+            actions: [
+              TextButton(onPressed: _toggleDemo, child: Text(strings.seeDemo)),
+            ],
+          ),
+          1 => CellsPage(model: _model, onDemo: _toggleDemo),
+          _ => SignalPage(model: _model, onDemo: _toggleDemo),
+        },
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _tab,
+          onDestinationSelected: (tab) => setState(() => _tab = tab),
+          destinations: [
+            for (final (index, icon) in const [
+              AppIcons.signal,
+              AppIcons.cells,
+              AppIcons.turn,
+              AppIcons.wifi,
+            ].indexed)
+              NavigationDestination(
+                icon: Icon(icon),
+                label: strings.tabs[index],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// What to do about a read that Android refused.
+class _Problem extends StatelessWidget {
+  const _Problem({
+    required this.error,
+    required this.refused,
+    required this.onAsk,
+    required this.onDemo,
+  });
+
+  final CellSignalException error;
+  final bool refused;
+  final VoidCallback onAsk;
+  final VoidCallback onDemo;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = Strings.of(context);
+    final demo = TextButton(onPressed: onDemo, child: Text(strings.seeDemo));
+    return switch (error.code) {
+      CellSignalException.permissionDenied => MessageField(
+        color: Inks.good,
+        icon: AppIcons.location,
+        title: strings.askTitle,
+        body: strings.askBody,
+        actions: [
+          FilledButton(
+            onPressed: onAsk,
+            child: Text(refused ? strings.openSettings : strings.allow),
+          ),
+          demo,
+        ],
+      ),
+      CellSignalException.locationOff => MessageField(
+        color: Inks.moderate,
+        icon: AppIcons.location,
+        title: strings.locationOff,
+        body: strings.locationOffBody,
+        actions: [demo],
+      ),
+      CellSignalException.unsupported => MessageField(
+        color: Inks.none,
+        icon: AppIcons.noSignal,
+        title: strings.noRadio,
+        body: strings.noRadioBody,
+        actions: [demo],
+      ),
+      _ => MessageField(
+        color: Inks.poor,
+        icon: AppIcons.noSignal,
+        title: strings.failed,
+        body: error.message,
+        actions: [demo],
+      ),
+    };
+  }
+}

@@ -1,161 +1,158 @@
+![Three screens of the example app: an excellent signal on green, one turn on the spot that found a better direction, and every cell in range as bands of colour](doc/images/banner.png)
+
 # flutter_cell_signal_info
 
-Read live cellular and WiFi radio data on Android from Flutter — signal strength,
-network type, operator, serving cell identity and LTE metrics — plus a path-loss
-distance estimate and raw orientation sensor data.
+Reads the mobile and Wi-Fi signal on Android: strength, LTE and 5G metrics, cell
+identity, band, frequency and neighbouring cells.
 
-[![pub package](https://img.shields.io/pub/v/flutter_cell_signal_info.svg)](https://pub.dev/packages/flutter_cell_signal_info)
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-![Platform](https://img.shields.io/badge/platform-Android-3DDC84)
+**Every value is measured, or computed from a measurement with a published
+formula.** What the phone does not report is `null`. Nothing is estimated,
+filled in or simulated.
 
-> **Android only.** iOS does not expose cellular radio details to third-party apps,
-> so there is no iOS implementation and there is unlikely to ever be one.
-
----
-
-## What this package actually measures
-
-Everything in this section is read from the Android platform APIs.
-
-| Data | Source |
-|---|---|
-| Signal strength (dBm) | `CellSignalStrength.dbm` |
-| Network type, operator name | `TelephonyManager` |
-| Serving cell identity, cell ID | `CellInfo.isRegistered` over `allCellInfo` |
-| LTE metrics — RSRP, RSRQ, SINR, PCI, TAC | `CellSignalStrengthLte`, `CellIdentityLte` |
-| Frequency / band class | `CellIdentity` EARFCN, mapped to band |
-| Nearby cells and their signal strength | `TelephonyManager.allCellInfo` |
-| Distance estimate to a cell | Log-distance path-loss model over the measured dBm |
-| WiFi SSID, signal, frequency, capabilities | `WifiManager` |
-| Compass heading, accelerometer, gyroscope | `SensorManager` |
-
-## What is simulated, and why
-
-Some of the API surface returns modelled values rather than measurements. These
-methods are marked in their dartdoc and listed here so nobody builds on them by
-mistake.
-
-| Value | Status |
-|---|---|
-| `TowerBearing.bearing` | **Simulated.** Android does not expose tower azimuth to apps. Bearing is currently derived from the cell's index in the scan result. Do not use it to aim an antenna. |
-| `RFEnvironmentAnalysis.signalToNoiseRatio` | **Simulated.** The noise floor is a generated value, not a measurement. |
-| `RFEnvironmentAnalysis.interferenceLevel` | **Simulated.** Estimated from the number of visible WiFi networks. |
-| Directional signal pattern | **Simulated.** Per-bearing strengths are modelled from the current signal. |
-| `measureSignalAtBearing()` | **Simulated.** There is no per-bearing signal API on Android. |
-| `calibrateARSensors()` | **Not implemented.** Returns placeholder constants. |
-
-Real bearing requires resolving cell identity against a tower database such as
-OpenCelliD, or triangulating across multiple positions. That is planned; see
-[Roadmap](#roadmap).
-
----
+Android only. iOS gives apps no access to these readings.
 
 ## Install
 
-```yaml
-dependencies:
-  flutter_cell_signal_info: ^0.1.0
+```sh
+flutter pub add flutter_cell_signal_info
 ```
 
-Requires `minSdkVersion 21`. The package itself pulls in no third-party
-dependencies - only the Flutter SDK - so it will not conflict with the
-versions of `sensors_plus`, `permission_handler` or `camera` your app uses.
+It needs Flutter 3.44 and Android 7.0 (API 24) or later, and has no dependencies
+besides Flutter.
 
-## Permissions
-
-The plugin manifest declares these; they are merged into your app:
-
-```xml
-<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-<uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-<uses-permission android:name="android.permission.READ_PHONE_STATE" />
-<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-```
-
-`ACCESS_FINE_LOCATION` and `READ_PHONE_STATE` are runtime permissions — request them
-before calling any method, for example with `permission_handler`. Without location
-permission Android returns empty or redacted cell information.
-
-## Usage
+## Read the signal
 
 ```dart
 import 'package:flutter_cell_signal_info/flutter_cell_signal_info.dart';
 
-// Cellular
-final cell = await FlutterCellSignalInfo.getCellularInfo();
-print('${cell.operatorName} ${cell.networkType} ${cell.signalStrength} dBm');
-print('RSRP ${cell.rsrp}  RSRQ ${cell.rsrq}  PCI ${cell.pci}');
+final info = await FlutterCellSignalInfo.getCellularInfo();
+final cell = info.servingCell;
 
-// WiFi
-final wifi = await FlutterCellSignalInfo.getWifiInfo();
-print('${wifi.ssid} ${wifi.signalStrength} dBm @ ${wifi.frequency} MHz');
-
-// Nearby cells — signal and distance are real, bearing is not (see above)
-for (final tower in await FlutterCellSignalInfo.getNearbyTowers()) {
-  print('${tower.signalStrength} dBm, ~${tower.distance.toInt()} m');
-}
-
-// Orientation sensors
-if (await FlutterCellSignalInfo.isARNavigationSupported()) {
-  await FlutterCellSignalInfo.startARNavigation();
-  final o = await FlutterCellSignalInfo.getDeviceOrientation();
-  print('compass ${o.compassBearing}°');
-  await FlutterCellSignalInfo.stopARNavigation();
-}
+print(info.operatorName);         // the operator
+print(cell?.technology.label);    // LTE
+print(cell?.dbm);                 // -91
+print(cell?.bandLabel);           // B3
+print(cell?.frequencyMhz);        // 1815.0
+print(info.neighbors.length);     // 4
 ```
 
-A full example app is in [`example/`](example) — it exercises every method and renders
-the sensor and signal data live.
-
-## Error handling
-
-Every method throws [`CellSignalException`] on failure, which implements
-`Exception`, so the idiomatic pattern works:
+To follow it, listen to `watchCellularInfo()`. It keeps going after an error, so
+the reading appears by itself once the person allows it.
 
 ```dart
-try {
-  final cell = await FlutterCellSignalInfo.getCellularInfo();
-} on CellSignalException catch (e) {
-  if (e.code == 'PERMISSION_DENIED') {
-    // ACCESS_FINE_LOCATION or READ_PHONE_STATE is missing
-  }
-  print(e.message);
+final sub = FlutterCellSignalInfo.watchCellularInfo().listen(
+  (info) => print(info.servingCell?.dbm),
+  onError: (Object e) => print((e as CellSignalException).code),
+);
+```
+
+## Permissions
+
+The plugin adds these to your manifest. It never asks for them itself; use a
+package such as [permission_handler](https://pub.dev/packages/permission_handler).
+
+| Permission | Needed for |
+|---|---|
+| `ACCESS_FINE_LOCATION` | Cells, and the name of the Wi-Fi network |
+| `READ_PHONE_STATE` | Optional: only `CellularInfo.networkType` |
+| `ACCESS_WIFI_STATE` | Wi-Fi. Granted at install |
+
+Location also has to be switched on in the phone's settings. Android hides cell
+data otherwise, even from an app that has the permission.
+
+`checkAccess()` tells you which of these is missing. A read that can't succeed
+throws a `CellSignalException`:
+
+| `code` | Meaning |
+|---|---|
+| `PERMISSION_DENIED` | `ACCESS_FINE_LOCATION` is not granted |
+| `LOCATION_OFF` | Location is switched off in the settings |
+| `UNSUPPORTED` | The device has no cellular radio, or no compass |
+| `READ_FAILED` | Something else; see `message` |
+
+> **Treat a cell ID like a location.** Public databases turn it into a place. This
+> plugin opens no network connection, reads no position and writes nothing to the
+> log. What your app does with the values is up to you, and Google Play asks you
+> to declare it.
+
+## What you get
+
+| Value | Where it comes from |
+|---|---|
+| `dbm`, `rsrp`, `rsrq`, `sinr`, `rssi` | The modem, through `CellSignalStrength` |
+| `level` | Android's own 0 to 4 rating, the one in the status bar |
+| `mcc`, `mnc`, `areaCode`, `cellId`, `physicalCellId`, `channel` | The modem, through `CellIdentity` |
+| `frequencyMhz` | `channel`, with the 3GPP formula for LTE, NR, WCDMA or GSM |
+| `band` | `channel` on LTE, Android's list otherwise |
+| `distance` | The modem's timing advance, where it reports one |
+| `WifiInfo` | `WifiManager` and its last scan |
+| `headings` | Android's rotation vector sensor |
+
+What to expect on real phones:
+
+* Neighbours usually have a strength and a channel but no `cellId`.
+* Many phones never report `sinr`, `timingAdvance` or `bandwidthKhz`.
+* On 5G that is anchored on LTE, `networkType` says `LTE`. The 5G carrier shows up
+  as a `secondary` cell on phones that report it.
+* Android limits how often the modem measures. Compare `measuredAt` to tell a new
+  measurement from a repeated one.
+
+## Which way is the tower?
+
+Android has no API for that, so this package doesn't pretend to know. It offers two
+things that are real:
+
+**The better direction to face.** `TurnSurvey` compares the signal measured in
+twelve directions while the person turns around once. It gives a clear answer only
+when the difference is larger than the noise.
+
+```dart
+final survey = TurnSurvey();
+
+// For each new reading, with the latest heading:
+survey.add(
+  headingDegrees: heading.degrees,
+  dbm: cell.dbm!,
+  measuredAt: cell.measuredAt,
+);
+
+final result = survey.result; // null until the turn is complete
+if (result != null && result.isClear) {
+  print('Face ${result.best.centerDegrees}°');
 }
 ```
 
-Methods that read telephony data return `PERMISSION_DENIED` when location or
-phone-state permission has not been granted, rather than failing with an opaque
-error. Sensor-only methods (`getDeviceOrientation`, `startARNavigation`,
-`isARNavigationSupported`) need no permission.
+The body, the walls and reflections all shape the result. It says where this phone
+hears best on this spot, not where the tower stands. Don't aim an antenna with it.
 
-## API
+**The key to look the cell up.** `CellReading.globalId` gives
+`mcc-mnc-area-cell`, which databases such as [OpenCelliD](https://opencellid.org)
+are searched by. Their positions are estimates from many phones, they have their
+own terms, and the request tells them roughly where the phone is. That choice
+belongs in your app, so the plugin doesn't make it.
 
-| Method | Returns |
-|---|---|
-| `getCellularInfo()` | `CellularInfo` — strength, type, operator, cell id, LTE metrics |
-| `getWifiInfo()` | `WifiInfo` — SSID, strength, frequency, capabilities |
-| `getNearbyTowers()` | `List<TowerBearing>` — one entry per visible cell |
-| `getServingTowerForAR()` | `TowerBearing?` for the registered cell |
-| `analyzeRFEnvironment()` | `RFEnvironmentAnalysis` — see simulation notes |
-| `getOptimizationReport()` | `NetworkOptimizationReport` — see simulation notes |
-| `isARNavigationSupported()` | `bool` — accelerometer, gyroscope and magnetometer all present |
-| `startARNavigation()` / `stopARNavigation()` | Registers / unregisters sensor listeners |
-| `getDeviceOrientation()` | Compass heading, accelerometer and gyroscope values |
-| `startTowerHunting()` / `stopTowerHunting()` | See simulation notes |
-| `measureSignalAtBearing()` | See simulation notes |
-| `calibrateARSensors()` | Placeholder, not implemented |
+## Example app
 
-## Roadmap
+[`example/`](https://github.com/kuru0777/flutter_cell_signal_info/tree/main/example)
+is a complete signal meter in English and Turkish. The colour of the screen follows
+the signal, so you can walk around and see it change from the corner of your eye.
+Without a SIM it runs on demo data, and says so. The pictures here are drawn from
+that demo.
 
-- Real bearing via OpenCelliD lookup on `cellId` + `tac` + `mcc`/`mnc`
-- Real bearing via triangulation across recorded positions
-- Replace the simulated RF environment metrics with measured values, or remove them
-- Migrate to current `sensors_plus`, `permission_handler` and `camera` majors
+```sh
+cd example
+flutter run
+```
 
-Contributions and bug reports welcome:
-[issues](https://github.com/kuru0777/flutter_cell_signal_info/issues)
+## Help
+
+Found a phone that reports something odd? Open an
+[issue](https://github.com/kuru0777/flutter_cell_signal_info/issues) with the model,
+the Android version and the values. Leave out `cellId` and `areaCode`, because they
+give away where you are.
 
 ## License
 
-Apache-2.0 — see [LICENSE](LICENSE).
+Apache-2.0, see [LICENSE](LICENSE). The example app bundles the
+[Archivo](https://github.com/Omnibus-Type/Archivo) typeface (OFL 1.1) and
+[Phosphor](https://phosphoricons.com) icons (MIT).

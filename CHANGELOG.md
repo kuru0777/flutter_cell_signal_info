@@ -1,41 +1,59 @@
+## 0.2.0
+
+The first version meant for pub.dev. The API is new: it returns only what
+Android measures, and everything that was simulated is gone.
+
+**Removed, because it was made up**
+
+* `TowerBearing.bearing`, `getStrongestTowerBearing()`, `startTowerHunting()`,
+  `measureSignalAtBearing()` and the AR navigation. The tower direction came from
+  the position of the cell in a list plus a random number. Android has no API for
+  it.
+* `analyzeRFEnvironment()` and `getOptimizationReport()`. Their noise,
+  interference and signal pattern were random numbers.
+* Distance from signal strength. It took the received power for the path loss, so
+  the result had no relation to the real distance.
+* `calibrateARSensors()`, which returned constants.
+* `latitude` and `longitude`, and the GPS listener behind them. The plugin no
+  longer reads the position.
+
+**Corrected**
+
+* `cellId` was a hash of a text. It is now the real CI, NCI or CID.
+* The serving cell was the first one in the list. It is now the one the phone is
+  registered on.
+* On Android 10 and later a read repeated an old measurement. It now asks the
+  modem for a new one.
+* A frequency or a band was a fixed value when unknown, and Wi-Fi security was
+  always "WPA2". Both are now read, and `null` when Android does not say.
+* Missing LTE values came through as 0 or 2147483647. They are now `null`.
+* Readings were written to the device log. Nothing is logged any more.
+
+**Added**
+
+* 5G cells (`CellTechnology.nr`), secondary cells and neighbours, in
+  `CellularInfo.cells`.
+* `frequencyMhz` and `bandLabel`, computed from the channel number with the 3GPP
+  formulas.
+* `CellReading.distance`, from the modem's timing advance.
+* `TurnSurvey`, which finds the better direction to face from real measurements
+  taken during one turn.
+* `headings`, a compass that works flat and upright.
+* `checkAccess()`, and the error codes `LOCATION_OFF` and `UNSUPPORTED`.
+* A new example app.
+
+**Requirements**
+
+* Flutter 3.44, Dart 3.12, and Android 7.0 (API 24).
+* Uses built-in Kotlin, for Android Gradle Plugin 9.
+* `READ_PHONE_STATE` is now optional.
+
 ## 0.1.0
 
-* **Removed all four runtime dependencies.** `camera`, `sensors_plus`,
-  `permission_handler` and `platform` were declared but imported nowhere in
-  `lib/`; the Android side uses `SensorManager` directly. Depending on them
-  forced every consumer to inherit the `camera` plugin (and its CAMERA
-  permission), and the stale constraints - `sensors_plus ^4.0.2` against a
-  current 7.x - made the package uninstallable alongside modern versions of
-  those plugins. The package now depends only on the Flutter SDK.
-* **`CellSignalException` replaces thrown strings.** All 17 throw sites raised
-  raw `String`s, so `on Exception catch (e)` caught nothing. They now throw a
-  type implementing `Exception`, carrying the platform error `code` where one
-  is available.
-* Telephony methods (`getNearbyTowers`, `getServingTower`,
-  `analyzeRFEnvironment`, `startTowerHunting`, `measureSignalAtBearing`) now
-  return `PERMISSION_DENIED` when permissions are missing, matching
-  `getCellularInfo` and `getWifiInfo`.
-* Moved the Android namespace off the `com.example` template placeholder to
-  `com.kuru0777.flutter_cell_signal_info`.
-* Removed a template unit test that asserted against `getPlatformVersion`, a
-  method this plugin does not implement - it would have failed if ever run.
-* Formatted all sources with `dart format` and upgraded to `flutter_lints` 6.
-* Documented which parts of the API are measured and which are simulated.
-  `bearing`, the RF environment metrics, `measureSignalAtBearing` and
-  `calibrateARSensors` return modelled or placeholder values and are now marked
-  experimental in both the dartdoc and the README.
-* Rewrote the README around what the plugin actually reads from the Android
-  platform APIs.
-* Fixed a compile error in the example app (`CardTheme` -> `CardThemeData` for
-  current Flutter SDKs) and cleared all 50 analyzer findings.
-* Shortened the package description to fit pub.dev's 180 character guideline.
+* Removed the unused runtime dependencies.
+* `CellSignalException` replaces thrown strings.
+* Marked the simulated values in the documentation.
 
 ## 0.0.1
 
-* Initial release of flutter_cell_signal_info
-* Support for getting cellular signal information (signal strength, network type, operator name, cell ID)
-* Support for getting WiFi information (SSID, signal strength, frequency)
-* Real-time signal monitoring with streams
-* Android platform support
-* Example app demonstrating all features
-* Comprehensive permission handling
+* First version, on GitHub only.

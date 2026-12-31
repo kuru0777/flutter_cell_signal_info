@@ -1,16 +1,25 @@
-# flutter_cell_signal_info_example
+# Cell Signal Info, the example app
 
-Demonstrates how to use the flutter_cell_signal_info plugin.
+A signal meter that shows what `flutter_cell_signal_info` can read.
 
-## Getting Started
+* **Signal:** the serving cell. The screen takes the colour of the signal level.
+* **Cells:** everything the modem hears. The taller a band, the stronger the cell.
+* **Turn:** one turn on the spot that finds the better direction to face.
+* **Wi-Fi:** the connected network.
 
-This project is a starting point for a Flutter application.
+```sh
+flutter run
+```
 
-A few resources to get you started if this is your first Flutter project:
+Tests, and the pictures in the main README:
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+```sh
+flutter test
+flutter test integration_test   # on a phone or an emulator
+flutter test --run-skipped -t pictures --update-goldens
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+`lib/src/radio_source.dart` is the place to see the plugin being called.
+
+Fonts and icons are in `fonts/`, with their licences: Archivo (OFL 1.1) and
+Phosphor (MIT), both cut down to the glyphs in use.
