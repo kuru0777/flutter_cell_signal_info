@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.telephony.CellInfo
+import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executor
@@ -19,7 +20,7 @@ internal class CellReader(context: Context, private val access: Access) {
     /** Answers [result] exactly once, on the main thread. */
     @SuppressLint("MissingPermission") // access.fineLocation is checked first.
     fun read(result: MethodChannel.Result) {
-        val telephony = telephony
+        val telephony = telephony?.let(::forDataSim)
         if (telephony == null || !access.hasTelephony) {
             result.error("UNSUPPORTED", "This device has no cellular radio", null)
             return
@@ -52,7 +53,8 @@ internal class CellReader(context: Context, private val access: Access) {
             }
         }
         val giveUp = Runnable { answer(null) }
-        mainHandler.postDelayed(giveUp, MODEM_TIMEOUT_MS)
+        // Asked before the clock starts: if Android refuses, this throws, the caller answers,
+        // and a clock that still ran would answer a second time, which crashes the app.
         telephony.requestCellInfoUpdate(
             Executor { mainHandler.post(it) },
             object : TelephonyManager.CellInfoCallback() {
@@ -67,6 +69,18 @@ internal class CellReader(context: Context, private val access: Access) {
                 }
             },
         )
+        // The callback is posted to this same thread, so it can't have come yet.
+        mainHandler.postDelayed(giveUp, MODEM_TIMEOUT_MS)
+    }
+
+    /** The SIM that carries the data, because Android's default may be the one for calls. */
+    private fun forDataSim(telephony: TelephonyManager): TelephonyManager {
+        val sim = SubscriptionManager.getDefaultDataSubscriptionId()
+        return if (sim == SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
+            telephony
+        } else {
+            telephony.createForSubscriptionId(sim)
+        }
     }
 
     private fun snapshot(telephony: TelephonyManager, cells: List<CellInfo>?): Map<String, Any?> =

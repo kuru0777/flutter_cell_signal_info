@@ -5,9 +5,9 @@
 Reads the mobile and Wi-Fi signal on Android: strength, LTE and 5G metrics, cell
 identity, band, frequency and neighbouring cells.
 
-**Every value is measured, or computed from a measurement with a published
-formula.** What the phone does not report is `null`. Nothing is estimated,
-filled in or simulated.
+**Every reading is measured, or computed from a measurement with a published
+formula.** What the phone does not report is `null`, never filled in or simulated.
+The one estimate, `TowerSearch`, is a tool of its own and says how sure it is.
 
 Android only. iOS gives apps no access to these readings.
 
@@ -94,8 +94,14 @@ What to expect on real phones:
 * Many phones never report `sinr`, `timingAdvance` or `bandwidthKhz`.
 * On 5G that is anchored on LTE, `networkType` says `LTE`. The 5G carrier shows up
   as a `secondary` cell on phones that report it.
+* With two SIMs, `operatorName`, `networkType` and `servingCell` are those of the SIM
+  that carries the data. `cells` holds the cells of both.
 * Android limits how often the modem measures. Compare `measuredAt` to tell a new
   measurement from a repeated one.
+
+Tested on emulators with Android 9 and 14, and on one phone on LTE. 5G, GSM and WCDMA
+follow Android's documentation and have not been tried on a real network yet. Reports
+are welcome.
 
 ## Which way is the tower?
 

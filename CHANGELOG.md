@@ -29,6 +29,8 @@ Android measures, and everything that was simulated is gone.
   always "WPA2". Both are now read, and `null` when Android does not say.
 * Missing LTE values came through as 0 or 2147483647. They are now `null`.
 * Readings were written to the device log. Nothing is logged any more.
+* With two SIMs the serving cell could be the other SIM's. It is now the one of the
+  SIM that carries the data.
 
 **Added**
 

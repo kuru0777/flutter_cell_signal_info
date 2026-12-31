@@ -13,25 +13,33 @@ class CellularInfo {
 
   /// Creates a snapshot from the platform's reply.
   factory CellularInfo.fromMap(Map<Object?, Object?> map) {
+    final operatorCode = map['operatorCode'] as String?;
     final cells =
         (map['cells'] as List<Object?>? ?? const [])
             .whereType<Map<Object?, Object?>>()
             .map(CellReading.tryFromMap)
             .nonNulls
             .toList()
-          ..sort(_servingThenStrongest);
+          ..sort((a, b) => _byUse(a, b, operatorCode));
     return CellularInfo(
       operatorName: map['operatorName'] as String?,
-      operatorCode: map['operatorCode'] as String?,
+      operatorCode: operatorCode,
       networkType: map['networkType'] as String?,
       isRoaming: map['isRoaming'] == true,
       cells: List.unmodifiable(cells),
     );
   }
 
-  static int _servingThenStrongest(CellReading a, CellReading b) {
+  static int _byUse(CellReading a, CellReading b, String? operatorCode) {
     final byUse = a.connection.index.compareTo(b.connection.index);
     if (byUse != 0) return byUse;
+    // With two SIMs each has a primary cell. The one of this network goes first,
+    // or a stronger cell of the other SIM would pass for it.
+    if (a.connection == CellConnection.primary && operatorCode != null) {
+      final aOwn = '${a.mcc}${a.mnc}' == operatorCode;
+      final bOwn = '${b.mcc}${b.mnc}' == operatorCode;
+      if (aOwn != bOwn) return aOwn ? -1 : 1;
+    }
     return (b.dbm ?? -999).compareTo(a.dbm ?? -999);
   }
 
@@ -53,9 +61,16 @@ class CellularInfo {
   final bool isRoaming;
 
   /// Every cell in the read: those in use first, then by strength.
+  ///
+  /// On a phone with two SIMs Android lists the cells of both, and does not say
+  /// which belongs to which. [CellReading.mcc] and [CellReading.mnc] do, where
+  /// the SIMs are of different operators.
   final List<CellReading> cells;
 
   /// The cell the phone is registered on, or `null` without service.
+  ///
+  /// With two SIMs it is the one of the SIM that carries the data, by its
+  /// [operatorCode]. If both are of one operator, it is the stronger one.
   CellReading? get servingCell => cells
       .where((cell) => cell.connection == CellConnection.primary)
       .firstOrNull;

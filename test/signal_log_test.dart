@@ -145,6 +145,9 @@ void main() {
       ]);
       expect(SignalFinding.of(read(lte(-90), [other(-92, 6300)])), isEmpty);
       expect(SignalFinding.of(read(lte(-90), [other(-99, 1300)])), isEmpty);
+      // The cell in use itself, heard by a second SIM.
+      final again = lte(-90, connection: CellConnection.neighbor);
+      expect(SignalFinding.of(read(lte(-90), [again])), isEmpty);
     });
 
     test('blames the frequency only when the signal is weak', () {
