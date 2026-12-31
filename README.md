@@ -99,8 +99,8 @@ What to expect on real phones:
 
 ## Which way is the tower?
 
-Android has no API for that, so this package doesn't pretend to know. It offers two
-things that are real:
+Android has no API for that, and one spot can't tell: a phone measures how strong a
+cell is, not from which side it comes. This package offers three things that are real:
 
 **The better direction to face.** `TurnSurvey` compares the signal measured in
 twelve directions while the person turns around once. It gives a clear answer only
@@ -124,6 +124,32 @@ if (result != null && result.isClear) {
 
 The body, the walls and reflections all shape the result. It says where this phone
 hears best on this spot, not where the tower stands. Don't aim an antenna with it.
+
+**The likely place of the tower.** `TowerSearch` takes readings from many places, as
+the person walks or drives around, and works out where the tower probably stands from
+how the strength changes. Your app supplies the positions, for example from
+[geolocator](https://pub.dev/packages/geolocator); the plugin never reads them.
+
+```dart
+final search = TowerSearch(cell);
+
+// For each new reading, with the position at that moment:
+search.add(cell, latitude: position.latitude, longitude: position.longitude);
+
+final estimate = search.estimate(); // null until there is enough to go by
+if (estimate != null) {
+  print('${estimate.latitude}, ${estimate.longitude}');
+  print('within ${estimate.halfRadiusMeters.round()} m with an even chance');
+  print('within ${estimate.radiusMeters.round()} m most likely');
+}
+```
+
+It is an estimate, from 3GPP's urban path loss model and, where the modem reports it,
+the timing advance. In simulated walks through a street grid, with powers, antennas and
+buildings that the search did not know, half of the results were within about 280 m
+after 2 km, and within about 50 m with timing advance. The larger circle held the tower in
+more than four of five walks. Real streets can be worse, and small indoor cells break the
+model.
 
 **The key to look the cell up.** `CellReading.globalId` gives
 `mcc-mnc-area-cell`, which databases such as [OpenCelliD](https://opencellid.org)
@@ -166,7 +192,7 @@ They are rules of thumb over measured values, not a prediction of speed.
 [`example/`](https://github.com/kuru0777/flutter_cell_signal_info/tree/main/example)
 is a complete signal meter in English and Turkish. The colour of the screen follows
 the signal, so you can walk around and see it change from the corner of your eye. It hunts for
-the better direction, also through the camera, compares places, explains what is
+the better direction, also through the camera, compares places, searches for the tower, explains what is
 wrong and exports the log.
 Without a SIM it runs on demo data, and says so. The pictures here are drawn from
 that demo.

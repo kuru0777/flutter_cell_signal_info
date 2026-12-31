@@ -67,6 +67,23 @@ class Strings {
     required this.cameraAskBody,
     required this.cameraNone,
     required this.cameraNoneBody,
+    required this.towerTitle,
+    required this.towerBody,
+    required this.towerStart,
+    required this.towerGoOn,
+    required this.towerWaiting,
+    required this.towerWaitingBody,
+    required this.towerGo,
+    required this.towerNear,
+    required this.towerMore,
+    required this.towerCaveat,
+    required this.towerOpen,
+    required this.towerMap,
+    required this.towerNoPosition,
+    required this.towerShort,
+    required this.towerGoBody,
+    required this.towerAt,
+    required this.towerWithin,
     required this.spotTitle,
     required this.spotBody,
     required this.spotMeasure,
@@ -191,6 +208,23 @@ class Strings {
   final String cameraAskBody;
   final String cameraNone;
   final String cameraNoneBody;
+  final String towerTitle;
+  final String towerBody;
+  final String towerStart;
+  final String towerGoOn;
+  final String towerWaiting;
+  final String towerWaitingBody;
+  final String towerGo;
+  final String towerNear;
+  final String towerMore;
+  final String towerCaveat;
+  final String towerOpen;
+  final String towerMap;
+  final String towerNoPosition;
+  final String towerShort;
+  final String Function(int done, int total) towerGoBody;
+  final String Function(String distance, String way) towerAt;
+  final String Function(String half, String most) towerWithin;
   final String spotTitle;
   final String spotBody;
   final String spotMeasure;
@@ -315,7 +349,7 @@ class Strings {
     turnCaveat:
         'This is where your phone hears best, not where the tower stands. '
         'Walls and your own body change it.',
-    huntModes: const ['Direction', 'Camera', 'Place'],
+    huntModes: const ['Direction', 'Camera', 'Place', 'Tower'],
     huntTarget: 'Hunting',
     huntServing: 'The cell in use',
     huntServingBody: 'Follows the phone when it moves to another cell.',
@@ -336,6 +370,33 @@ class Strings {
         'It only shows what is in front of you. Nothing is recorded or saved.',
     cameraNone: 'No camera',
     cameraNoneBody: 'The strengths below work without it.',
+    towerTitle: 'Where is the tower?',
+    towerBody:
+        'One spot can not tell. Walk or drive around for a while and turn a few '
+        'corners: from how the signal changes, the app works out where the tower '
+        'probably stands.',
+    towerStart: 'Start searching',
+    towerGoOn: 'Go on searching',
+    towerWaiting: 'Waiting for GPS',
+    towerWaitingBody: 'Go outside if it takes long.',
+    towerGo: 'Start moving',
+    towerGoBody: (done, total) => done < total
+        ? 'Measured in $done of at least $total places.'
+        : 'Go a little farther. The places are still too close together.',
+    towerNear: 'Somewhere around here',
+    towerAt: (distance, way) => 'About $distance $way',
+    towerWithin: (half, most) =>
+        'An even chance that it is within $half of the mark, and most likely '
+        'within $most.',
+    towerMore: 'Keep moving and turn a corner to narrow it down.',
+    towerCaveat:
+        'An estimate, not a measurement. Buildings can shift it by hundreds of '
+        'metres. The app reads your position only during this search, and it '
+        'stays on the phone.',
+    towerOpen: 'Open in a map',
+    towerMap: 'Map of the way so far and the likely place of the tower',
+    towerNoPosition: 'No position',
+    towerShort: 'Tower',
     spotTitle: 'Where is it better?',
     spotBody:
         'Stand in a place, measure it, then go to the next one. The best place '
@@ -428,8 +489,8 @@ class Strings {
     askTitle: 'Cell data sits behind location',
     askBody:
         'A cell ID gives away roughly where you are, so Android asks for the '
-        'location permission first. This app never reads your position and '
-        'sends nothing anywhere.',
+        'location permission first. This app reads your position only while you '
+        'search for a tower, and sends nothing anywhere.',
     allow: 'Allow',
     openSettings: 'Open settings',
     seeDemo: 'See it with demo data',
@@ -508,7 +569,7 @@ class Strings {
     turnCaveat:
         'Bu, telefonunun en iyi duyduğu yön, baz istasyonunun yeri değil. '
         'Duvarlar ve kendi bedenin sonucu değiştirir.',
-    huntModes: const ['Yön', 'Kamera', 'Yer'],
+    huntModes: const ['Yön', 'Kamera', 'Yer', 'Kule'],
     huntTarget: 'Avlanan',
     huntServing: 'Kullandığın hücre',
     huntServingBody: 'Telefon başka hücreye geçerse onu izler.',
@@ -528,6 +589,34 @@ class Strings {
     cameraAskBody: 'Yalnızca önünü gösterir. Hiçbir şey kaydedilmez.',
     cameraNone: 'Kamera yok',
     cameraNoneBody: 'Alttaki güçler kamerasız da çalışır.',
+    towerTitle: 'Kule nerede?',
+    towerBody:
+        'Tek noktadan bilinmez. Biraz yürü ya da arabayla gez, birkaç köşe dön: '
+        'uygulama sinyalin değişiminden kulenin büyük olasılıkla nerede '
+        'olduğunu hesaplar.',
+    towerStart: 'Aramaya başla',
+    towerGoOn: 'Aramaya devam et',
+    towerWaiting: 'GPS bekleniyor',
+    towerWaitingBody: 'Uzun sürerse açık havaya çık.',
+    towerGo: 'Gezmeye başla',
+    towerGoBody: (done, total) => done < total
+        ? 'En az $total yerden $done tanesi ölçüldü.'
+        : 'Biraz daha uzağa git, ölçülen yerler birbirine çok yakın.',
+    towerNear: 'Bu civarda bir yerde',
+    towerAt: (distance, way) =>
+        'Yaklaşık $distance $way${way.endsWith('ey') ? 'de' : 'da'}',
+    towerWithin: (half, most) =>
+        'Yarı yarıya olasılıkla işaretin $half yakınında, büyük olasılıkla '
+        '$most içinde.',
+    towerMore: 'Daraltmak için gezmeye devam et, bir köşe dön.',
+    towerCaveat:
+        'Bu bir tahmin, ölçüm değil. Binalar yüzlerce metre kaydırabilir. '
+        'Uygulama konumunu yalnızca bu arama sürerken okur ve konumun telefonda '
+        'kalır.',
+    towerOpen: 'Haritada aç',
+    towerMap: 'Şimdiye kadarki yol ve kulenin olası yeri',
+    towerNoPosition: 'Konum alınamıyor',
+    towerShort: 'Kule',
     spotTitle: 'Neresi daha iyi?',
     spotBody:
         'Bir yerde dur, ölç, sonra ötekine geç. En iyi yer en üste çıkar.',
@@ -619,8 +708,8 @@ class Strings {
     askTitle: 'Hücre verisi konum izninin arkasında',
     askBody:
         'Hücre kimliği bulunduğun yeri kabaca ele verir, bu yüzden Android önce '
-        'konum izni ister. Bu uygulama konumunu hiç okumaz ve hiçbir yere veri '
-        'göndermez.',
+        'konum izni ister. Bu uygulama konumunu yalnızca kule ararken okur ve '
+        'hiçbir yere veri göndermez.',
     allow: 'İzin ver',
     openSettings: 'Ayarları aç',
     seeDemo: 'Demo verisiyle gör',

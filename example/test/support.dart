@@ -31,6 +31,9 @@ class FixedSource implements RadioSource {
   Stream<WifiInfo?> wifi() => Stream.value(wifiInfo);
 
   @override
+  Stream<PhonePosition> positions() => Stream.error(const PositionRefused());
+
+  @override
   Stream<HeadingReading> headings() => noCompass
       ? Stream.error(
           const CellSignalException(CellSignalException.unsupported, 'none'),

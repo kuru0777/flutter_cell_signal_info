@@ -6,6 +6,20 @@ import 'package:material_ui/material_ui.dart';
 import '../icons.dart';
 import '../theme.dart';
 
+/// The likely tower, for the camera's picture.
+class TowerMark {
+  const TowerMark(this.bearing, this.label);
+
+  /// Degrees from north.
+  final double bearing;
+  final String label;
+
+  double turnFrom(double heading) {
+    final turn = (bearing - heading) % 360;
+    return turn > 180 ? turn - 360 : turn;
+  }
+}
+
 /// The measured directions laid over the camera's picture.
 ///
 /// The columns at the bottom are the half of the horizon in front of the phone,
@@ -20,6 +34,7 @@ class Scope extends StatelessWidget {
     required this.progress,
     required this.best,
     required this.points,
+    this.tower,
   });
 
   final Widget camera;
@@ -29,12 +44,17 @@ class Scope extends StatelessWidget {
   final SurveySector? best;
   final List<String> points;
 
+  /// Where the tower probably is, in yellow, once a search found out.
+  final TowerMark? tower;
+
   /// About half of what a phone's main camera sees across an upright picture.
   static const halfView = 26.0;
 
   @override
   Widget build(BuildContext context) {
     final turn = best?.turnFrom(heading);
+    final tower = this.tower;
+    final towerTurn = tower?.turnFrom(heading);
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -52,6 +72,40 @@ class Scope extends StatelessWidget {
             ),
           ),
         ),
+        if (tower != null)
+          Align(
+            alignment: Alignment(
+              (towerTurn! / halfView).clamp(-1.0, 1.0),
+              -0.92,
+            ),
+            child: ColoredBox(
+              color: Inks.moderate,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (towerTurn < -halfView)
+                      const Icon(AppIcons.left, size: 18, color: Inks.ink),
+                    const Icon(AppIcons.cells, size: 18, color: Inks.ink),
+                    const SizedBox(width: 6),
+                    Text(
+                      tower.label,
+                      style: AppText.strong.copyWith(
+                        fontSize: 14,
+                        color: Inks.ink,
+                      ),
+                    ),
+                    if (towerTurn > halfView)
+                      const Icon(AppIcons.right, size: 18, color: Inks.ink),
+                  ],
+                ),
+              ),
+            ),
+          ),
         if (turn != null && turn.abs() > halfView)
           Align(
             alignment: Alignment(turn > 0 ? 1 : -1, -0.35),

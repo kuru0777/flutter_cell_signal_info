@@ -98,6 +98,26 @@ void main() {
     await closeApp(tester);
   });
 
+  testWidgets('tower', (tester) async {
+    await openApp(
+      tester,
+      DemoSource(),
+      tab: 2,
+      camera: const CustomPaint(painter: _Street()),
+    );
+    await tester.tap(find.text('Tower'));
+    await tester.pump();
+    await tester.tap(find.text('Start searching'));
+    await run(tester, 45);
+    await save(tester, 'tower-early');
+    await run(tester, 54);
+    await save(tester, 'tower');
+    await tester.tap(find.text('Camera'));
+    await tester.pump();
+    await save(tester, 'tower-camera');
+    await closeApp(tester);
+  });
+
   testWidgets('places', (tester) async {
     await openApp(tester, DemoSource(start: 10), tab: 2);
     await tester.tap(find.text('Place'));
