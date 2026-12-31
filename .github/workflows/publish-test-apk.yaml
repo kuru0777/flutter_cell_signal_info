@@ -1,0 +1,28 @@
+# One use only, from a branch: puts the APK that CI built from main on a release.
+name: Publish test APK
+on:
+  push:
+    branches: [publish-test-apk]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          gh run download 52916305900 --repo "$REPO" --name example-apk --dir apk
+          mv apk/app-release.apk cell-signal-info-0.2.0.apk
+          sha256sum cell-signal-info-0.2.0.apk
+          aapt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2"
+          "$aapt" dump badging cell-signal-info-0.2.0.apk | grep -E "^package|^application-label:|uses-permission|dkVersion" | tee badging.txt
+          if grep -q android.permission.INTERNET badging.txt; then exit 1; fi
+          gh release create v0.2.0-beta.1 cell-signal-info-0.2.0.apk \
+            --repo "$REPO" --target 05fa666fa5360c8dbfe2b3352c70c11e3d742e60 \
+            --prerelease --title "Cell Signal Info 0.2.0, test APK" \
+            --notes-file .github/release-notes.md
