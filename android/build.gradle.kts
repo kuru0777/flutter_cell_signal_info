@@ -1,5 +1,5 @@
 group = "com.kuru0777.flutter_cell_signal_info"
-version = "0.2.0"
+version = "0.2.1"
 
 buildscript {
     val kotlinVersion = "2.4.20"

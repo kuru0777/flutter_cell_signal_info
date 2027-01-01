@@ -1,6 +1,6 @@
 name: flutter_cell_signal_info
 description: Reads mobile and Wi-Fi signal on Android - strength, LTE and 5G metrics, cell identity, band, frequency and neighbouring cells. No simulated values.
-version: 0.2.0
+version: 0.2.1
 repository: https://github.com/kuru0777/flutter_cell_signal_info
 issue_tracker: https://github.com/kuru0777/flutter_cell_signal_info/issues
 
