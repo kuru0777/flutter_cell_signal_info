@@ -2,6 +2,8 @@
 
 # flutter_cell_signal_info
 
+[![pub package](https://img.shields.io/pub/v/flutter_cell_signal_info.svg)](https://pub.dev/packages/flutter_cell_signal_info)
+
 Reads the mobile and Wi-Fi signal on Android: strength, LTE and 5G metrics, cell
 identity, band, frequency and neighbouring cells.
 

@@ -1,0 +1,4 @@
+# The same line ends everywhere, so that a package published from Windows has
+# the same files as the repository.
+* text=auto eol=lf
+*.bat text eol=crlf
