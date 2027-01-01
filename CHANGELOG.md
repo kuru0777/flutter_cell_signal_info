@@ -1,3 +1,9 @@
+## 0.2.1
+
+* The README shows the version on pub.dev.
+* Published from GitHub, with the same line ends on every system. The code is that
+  of 0.2.0.
+
 ## 0.2.0
 
 The first version meant for pub.dev. The API is new: it returns only what
