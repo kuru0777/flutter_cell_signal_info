@@ -1,0 +1,25 @@
+# Publishes the package to pub.dev when a version tag such as v0.2.1 is pushed.
+#
+# pub.dev trusts this repository for it, so there is no secret here. That is
+# switched on once, under Automated publishing on the package's Admin page, with
+# the tag pattern v{{version}}. The tags of the test APKs, such as v0.2.0-beta.6,
+# do not match.
+name: Publish
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  # A change to this file is tried out without publishing.
+  pull_request:
+    paths: ['.github/workflows/publish.yaml']
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    permissions:
+      id-token: write # Proves to pub.dev which repository and tag this is.
+    uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1
+    with:
+      test-run: ${{ github.event_name == 'pull_request' }}
